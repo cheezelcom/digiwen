@@ -5,3 +5,5 @@ __pycache__/
 node_modules/
 site/build/
 cache/
+data/
+build/

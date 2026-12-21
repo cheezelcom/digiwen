@@ -89,9 +89,8 @@ def main():
     pile = {}
     for s in api("/stacks"):
         membres = [m["id"] for m in s["assets"] if m["id"] in ids]
-        if len(membres) > 1:
-            for m in membres:
-                pile[m] = s["id"]
+        for m in membres:  # une pile = un objet, même si une seule de ses photos est dans le lot
+            pile[m] = s["id"]
 
     groupes, prec = [], None
     for p in photos:

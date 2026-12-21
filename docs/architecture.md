@@ -48,7 +48,7 @@ URL d'image : `https://catalogue.digiwen.com/<lot>/<token>/<n>.jpg`
 
 ## Tri des photos candidates (M1)
 
-Chaque photo d'un import reçoit une **destination** : ce lot · un autre chantier (ex. timbres) · perso · contenu / réseaux sociaux · écarter.
+Chaque photo d'un import reçoit une **destination**. La liste est **ouverte et configurable** (fichier de config, comme les modes opératoires, et ajout à la volée depuis l'écran de tri) ; exemples : ce lot · un autre chantier (ex. timbres) · perso · contenu / réseaux sociaux · écarter.
 - Les RAW (.dng) sont écartés d'office (doublons du JPG du même nom).
 - Les exports de l'app Insta360 (modèle `PHOTO_NORMAL`) sont signalés : un export est souvent un doublon d'un original de la carte.
 - Une photo dans la corbeille Immich n'est jamais restaurée sans accord explicite.

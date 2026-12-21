@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Outil de revue d'un lot (M1, provisoire) : regrouper les photos en objets en cochant, sans texte à recopier.
+
+- part de jobs/<job>/propositions.json (sortie de regrouper.py) ; l'état de la revue est enregistré à chaque action
+  dans jobs/<job>/revue/etat.json (historique pour « Annuler »)
+- actions : sélection au clic (Maj+clic = plage), nouvel objet, déplacer vers, fusionner, principale,
+  vue d'ensemble, écarter, remettre
+- « Appliquer dans Immich » : crée une pile par objet (photo principale en tête). Rien d'autre n'est modifié,
+  rien n'est publié.
+
+Service : python3 worker/revue_app.py --bind 10.0.0.1 --port 8790   (VPN uniquement)
+"""
+import argparse, copy, json, re, threading, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+IMMICH = "http://10.0.0.1:2283/api"
+KEY = Path("/srv/paprika/private/immich/.api-key").read_text().strip()
+JOBS = Path("/srv/data/digiwen/capture/digiwen/jobs")
+VERROU = threading.Lock()
+
+
+def immich(path, body=None, methode=None, raw=False):
+    req = urllib.request.Request(IMMICH + path, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"x-api-key": KEY, "Content-Type": "application/json"}, method=methode)
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read() if raw else (json.load(r) if r.length != 0 else None)
+
+
+def dossier(job):
+    if not re.fullmatch(r"[A-Z0-9-]{3,60}", job):
+        raise ValueError("job invalide")
+    return JOBS / job
+
+
+def lire_etat(job):
+    f = dossier(job) / "revue" / "etat.json"
+    if f.exists():
+        return json.loads(f.read_text())
+    props = json.loads((dossier(job) / "propositions.json").read_text())
+    infos = {p["id"]: {"h": p["heure"], "f": p["fichier"]} for o in props["objets"] for p in o["photos"]}
+    objets = [{"photos": [p["id"] for p in o["photos"]], "principale": o["photos"][0]["id"]} for o in props["objets"]]
+    return {"job": job, "album": props["album"], "infos": infos, "objets": objets, "ensemble": [], "ecart": [], "historique": []}
+
+
+def ecrire_etat(job, etat):
+    f = dossier(job) / "revue" / "etat.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(etat, ensure_ascii=False))
+    tmp.replace(f)
+
+
+def retirer(etat, ids):
+    ids = set(ids)
+    for o in etat["objets"]:
+        o["photos"] = [p for p in o["photos"] if p not in ids]
+        if o["principale"] in ids or o["principale"] not in o["photos"]:
+            o["principale"] = o["photos"][0] if o["photos"] else None
+    etat["ensemble"] = [p for p in etat["ensemble"] if p not in ids]
+    etat["ecart"] = [p for p in etat["ecart"] if p not in ids]
+
+
+def nettoyer(etat):
+    etat["objets"] = [o for o in etat["objets"] if o["photos"]]
+
+
+def agir(etat, a):
+    sel = [p for p in a.get("photos", []) if p in etat["infos"]]
+    t = a["type"]
+    if t == "annuler":
+        if etat["historique"]:
+            prec = etat["historique"].pop()
+            prec["historique"] = etat["historique"]
+            return prec
+        return etat
+    instant = {k: copy.deepcopy(v) for k, v in etat.items() if k != "historique"}
+    etat["historique"] = (etat["historique"] + [instant])[-50:]
+    if not sel and t not in ("fusionner_objets",):
+        return etat
+    if t == "nouvel_objet":
+        pos = min((i for i, o in enumerate(etat["objets"]) if set(o["photos"]) & set(sel)), default=len(etat["objets"]) - 1)
+        retirer(etat, sel)
+        etat["objets"].insert(pos + 1, {"photos": sel, "principale": sel[0]})
+    elif t == "deplacer":
+        n = int(a["vers"]) - 1
+        cible = etat["objets"][n]
+        retirer(etat, sel)
+        cible["photos"] += sel
+        cible["principale"] = cible["principale"] or sel[0]
+    elif t == "fusionner":
+        touches = [o for o in etat["objets"] if set(o["photos"]) & set(sel)]
+        if touches:
+            dest = touches[0]
+            for o in touches[1:]:
+                dest["photos"] += o["photos"]
+                o["photos"] = []
+    elif t == "principale":
+        for o in etat["objets"]:
+            if sel[0] in o["photos"]:
+                o["principale"] = sel[0]
+                o["photos"].remove(sel[0])
+                o["photos"].insert(0, sel[0])
+    elif t in ("ensemble", "ecart"):
+        retirer(etat, sel)
+        etat[t] += sel
+    elif t == "remettre":
+        retirer(etat, sel)
+        etat["objets"].append({"photos": sel, "principale": sel[0]})
+    nettoyer(etat)
+    return etat
+
+
+def appliquer(etat):
+    """Une pile Immich par objet de 2 photos ou plus, principale en tête."""
+    faites, erreurs = 0, []
+    for i, o in enumerate(etat["objets"], 1):
+        if len(o["photos"]) < 2:
+            continue
+        ids = [o["principale"]] + [p for p in o["photos"] if p != o["principale"]]
+        try:
+            immich("/stacks", {"assetIds": ids}, "POST")
+            faites += 1
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(f"objet {i:03d} : {e}")
+    return {"piles": faites, "erreurs": erreurs}
+
+
+PAGE = (Path(__file__).with_name("revue_app.html")).read_text
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def envoyer(self, code, corps, type_="application/json"):
+        b = corps if isinstance(corps, bytes) else (json.dumps(corps, ensure_ascii=False) if type_ == "application/json" else corps).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", type_ + ("; charset=utf-8" if not type_.startswith("image") else ""))
+        self.send_header("Cache-Control", "max-age=86400" if type_.startswith("image") else "no-store")
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        try:
+            m = re.fullmatch(r"/job/([A-Z0-9-]+)/?", self.path)
+            if m:
+                return self.envoyer(200, PAGE().replace("__JOB__", m.group(1)), "text/html")
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/etat", self.path)
+            if m:
+                with VERROU:
+                    e = lire_etat(m.group(1))
+                e = {k: v for k, v in e.items() if k != "historique"} | {"annulable": bool(e["historique"])}
+                return self.envoyer(200, e)
+            m = re.fullmatch(r"/v/([A-Z0-9-]+)/([0-9a-f-]{36})\.webp", self.path)
+            if m:
+                f = dossier(m.group(1)) / "revue" / "v" / f"{m.group(2)}.webp"
+                if not f.exists():
+                    f.write_bytes(immich(f"/assets/{m.group(2)}/thumbnail?size=thumbnail", raw=True))
+                return self.envoyer(200, f.read_bytes(), "image/webp")
+            m = re.fullmatch(r"/p/([A-Z0-9-]+)/([0-9a-f-]{36})\.jpg", self.path)
+            if m:
+                d = dossier(m.group(1)) / "revue" / "p"
+                d.mkdir(exist_ok=True)
+                f = d / f"{m.group(2)}.jpg"
+                if not f.exists():
+                    f.write_bytes(immich(f"/assets/{m.group(2)}/thumbnail?size=preview", raw=True))
+                return self.envoyer(200, f.read_bytes(), "image/jpeg")
+            if self.path in ("/", ""):
+                jobs = sorted(p.name for p in JOBS.iterdir() if (p / "propositions.json").exists())
+                liens = "".join(f'<li><a href="/job/{j}/">{j}</a></li>' for j in jobs)
+                return self.envoyer(200, f"<!doctype html><meta charset=utf-8><title>Digiwen — revue</title><h1>Jobs</h1><ul>{liens}</ul>", "text/html")
+            self.envoyer(404, {"erreur": "introuvable"})
+        except Exception as e:  # noqa: BLE001
+            self.envoyer(500, {"erreur": str(e)})
+
+    def do_POST(self):
+        try:
+            n = int(self.headers.get("Content-Length", 0))
+            a = json.loads(self.rfile.read(n) or b"{}")
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|appliquer)", self.path)
+            if not m:
+                return self.envoyer(404, {"erreur": "introuvable"})
+            job = m.group(1)
+            with VERROU:
+                e = lire_etat(job)
+                if m.group(2) == "action":
+                    e = agir(e, a)
+                    ecrire_etat(job, e)
+                    return self.envoyer(200, {"ok": True})
+                r = appliquer(e)
+                (dossier(job) / "revue" / "applique.json").write_text(json.dumps(r, ensure_ascii=False))
+                return self.envoyer(200, r)
+        except Exception as e:  # noqa: BLE001
+            self.envoyer(500, {"erreur": str(e)})
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bind", default="10.0.0.1")
+    ap.add_argument("--port", type=int, default=8790)
+    a = ap.parse_args()
+    ThreadingHTTPServer((a.bind, a.port), H).serve_forever()

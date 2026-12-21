@@ -45,3 +45,10 @@ URL d'image : `https://catalogue.digiwen.com/<lot>/<token>/<n>.jpg`
 - **Import caméra** : Insta360 X5 branchée en USB sur paprika, mode « File Transfer », montage en lecture seule, copie vers la bibliothèque Insta360 d'Immich puis scan.
 - **Propriétaires** : nom visible en interne ; pseudonyme uniquement dans les sorties.
 - **Premier mode opératoire** : vide maison (principale, vues, dimensions, références ; groupes, OCR, fiche).
+
+## Tri des photos candidates (M1)
+
+Chaque photo d'un import reçoit une **destination** : ce lot · un autre chantier (ex. timbres) · perso · contenu / réseaux sociaux · écarter.
+- Les RAW (.dng) sont écartés d'office (doublons du JPG du même nom).
+- Les exports de l'app Insta360 (modèle `PHOTO_NORMAL`) sont signalés : un export est souvent un doublon d'un original de la carte.
+- Une photo dans la corbeille Immich n'est jamais restaurée sans accord explicite.

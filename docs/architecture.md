@@ -36,3 +36,12 @@ URL d'image : `https://catalogue.digiwen.com/<lot>/<token>/<n>.jpg`
 ## Sécurité
 - Aucun secret dans le dépôt : `.env` local sur paprika (voir `.env.example`)
 - Les photos de tiers sont publiées sans métadonnées de localisation
+
+## Évolution (21/12/2026)
+
+- **Plateforme multi-services** : Digiwen propose d'autres services (hébergement de contenu, apps, documents). Le code et le stockage sont organisés par **service** puis par **client** (`<service>/<client>/…`), pour que l'outil de capture puisse devenir un SaaS.
+- **Stockage local** : disque de 465 Go sur paprika monté en `/srv/data` ; `/srv/data/digiwen/capture/<client>/jobs/<job>/{originaux,derives,public,exports}`. Seul `public/` est poussé vers Hostinger. Le dépôt IPFS (pack-mécano, doclaire) est dans `/srv/data/ipfs`.
+- **Leçon du lot Sam** : on publie uniquement les photos présentes dans le lot (jamais le reste d'une pile Immich), après filtre sensible et revue humaine.
+- **Import caméra** : Insta360 X5 branchée en USB sur paprika, mode « File Transfer », montage en lecture seule, copie vers la bibliothèque Insta360 d'Immich puis scan.
+- **Propriétaires** : nom visible en interne ; pseudonyme uniquement dans les sorties.
+- **Premier mode opératoire** : vide maison (principale, vues, dimensions, références ; groupes, OCR, fiche).

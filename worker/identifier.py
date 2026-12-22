@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Identification d'objets d'un lot (pilote) : lecture des photos, recherche en ligne, vérification.
+
+Pour chaque objet demandé : copie les aperçus des photos dans un dossier de travail, lance `claude -p`
+(forfait de Ben, outils limités à Read, WebSearch, WebFetch) et enregistre le résultat JSON dans
+jobs/<job>/identification/<num>.json. Puis, sur les photos de relevé (étiquette, plaque, référence) :
+légende « [auto] … » dans Immich, uniquement si Ben n'a rien écrit. Pas d'estimation de prix.
+
+Usage : python3 worker/identifier.py --job SAM-STMARTIN-01 --objets 5,13,18,20
+"""
+import argparse, json, subprocess, urllib.request
+from pathlib import Path
+
+IMMICH = "http://10.0.0.1:2283/api"
+KEY = Path("/srv/paprika/private/immich/.api-key").read_text().strip()
+JOBS = Path("/srv/data/digiwen/capture/digiwen/jobs")
+
+CONSIGNE = """Tu identifies un objet d'un vide-maison à partir de ses photos, pour une fiche de vente.
+Photos (lis-les toutes avec Read) :
+{photos}
+Légendes écrites par Ben (font foi) : {legendes}
+
+Étapes :
+1. Décris l'objet (nature, matière, couleur, style, époque probable) et lis tout texte visible : marque, modèle,
+   référence, numéro de série, EAN, plaque, étiquette, poinçon, dimensions sur un mètre.
+2. S'il y a une marque ou une référence lisible, cherche-la en ligne (WebSearch, WebFetch) pour trouver le produit exact
+   et ses caractéristiques. Ne cherche PAS de prix.
+3. Vérifie que le produit trouvé correspond bien à ce que montrent les photos. En cas de doute, dis-le.
+4. N'invente rien : un champ inconnu reste vide.
+
+Réponds UNIQUEMENT par un objet JSON, sans texte autour :
+{{"titre": "titre d'annonce court et précis", "categorie": "", "marque": "", "modele": "", "reference": "",
+ "numero_serie": "", "ean": "", "dimensions": "", "matiere": "", "couleur": "", "epoque": "",
+ "caracteristiques": ["..."], "etat_visible": "", "description": "3 à 5 phrases neutres pour l'annonce",
+ "releves": [{{"photo": 1, "texte_lu": "texte exact lu sur cette photo"}}],
+ "sources": [{{"titre": "", "url": ""}}], "confiance": "haute|moyenne|basse", "a_confirmer": ["..."]}}
+"photo" est le numéro de la photo dans la liste ci-dessus."""
+
+
+def immich(path, body=None, methode=None, raw=False):
+    req = urllib.request.Request(IMMICH + path, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"x-api-key": KEY, "Content-Type": "application/json"}, method=methode)
+    with urllib.request.urlopen(req, timeout=120) as r:
+        x = r.read()
+        return x if raw else (json.loads(x) if x else None)
+
+
+def legende(pid):
+    d = (immich(f"/assets/{pid}").get("exifInfo") or {}).get("description") or ""
+    return "" if d.startswith("DCIM\\") else d
+
+
+def json_de(texte):
+    debut, fin = texte.find("{"), texte.rfind("}")
+    return json.loads(texte[debut:fin + 1])
+
+
+def identifier(job, objet):
+    travail = JOBS / job / "identification" / f"{objet['num']:03d}"
+    travail.mkdir(parents=True, exist_ok=True)
+    chemins, legs = [], {}
+    for i, pid in enumerate(objet["photos"], 1):
+        f = travail / f"{i:02d}.jpg"
+        if not f.exists():
+            f.write_bytes(immich(f"/assets/{pid}/thumbnail?size=preview", raw=True))
+        chemins.append(f"{i}. {f}")
+        if (l := legende(pid)):
+            legs[i] = l
+    consigne = CONSIGNE.format(photos="\n".join(chemins), legendes=json.dumps(legs, ensure_ascii=False) or "aucune")
+    r = subprocess.run(["claude", "-p", consigne, "--output-format", "json", "--max-turns", "30",
+                        "--allowedTools", "Read,WebSearch,WebFetch", "--disallowedTools", "Bash,Write,Edit"],
+                       cwd=travail, capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL)
+    sortie = json.loads(r.stdout)
+    res = json_de(sortie.get("result", ""))
+    res["_objet"], res["_photos"] = objet["num"], objet["photos"]
+    (JOBS / job / "identification" / f"{objet['num']:03d}.json").write_text(json.dumps(res, indent=1, ensure_ascii=False))
+    # légendes [auto] sur les photos de relevé, sans jamais écraser Ben
+    for rel in res.get("releves", []):
+        i = int(rel.get("photo", 0))
+        if 1 <= i <= len(objet["photos"]) and i not in legs and rel.get("texte_lu"):
+            immich(f"/assets/{objet['photos'][i - 1]}", {"description": "[auto] Lu : " + rel["texte_lu"][:500]}, "PUT")
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--job", required=True)
+    ap.add_argument("--objets", required=True, help="numéros séparés par des virgules")
+    a = ap.parse_args()
+    etat = json.loads((JOBS / a.job / "revue" / "etat.json").read_text())
+    voulus = {int(x) for x in a.objets.split(",")}
+    for o in etat["objets"]:
+        if o.get("num") in voulus:
+            try:
+                res = identifier(a.job, o)
+                print(f"{o['num']:03d} · {res.get('titre')} · confiance {res.get('confiance')} · {len(res.get('sources', []))} source(s)")
+            except Exception as e:  # noqa: BLE001
+                print(f"{o['num']:03d} · ÉCHEC : {e}")
+
+
+if __name__ == "__main__":
+    main()

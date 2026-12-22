@@ -67,7 +67,7 @@ function rendre(){
   ordre=[];let h="";const at=E.a_trier||[];
   if(at.length){at.forEach(p=>ordre.push(p));h+=`<section class="bac" style="background:#fff4d6"><h2>À trier — nouvelles photos <small>${at.length} photo(s) · sélectionne puis Nouvel objet, Déplacer vers, ou Écarter</small></h2><div class="r">${at.map(p=>tuile(p,false)).join("")}</div></section>`}
   E.objets.forEach((o,k)=>{o.photos.forEach(p=>ordre.push(p));
-    h+=`<section><h2>Objet ${String(k+1).padStart(3,"0")} <small>${o.photos.length} photo(s)</small></h2><div class="r">${o.photos.map(p=>tuile(p,p===o.principale)).join("")}</div></section>`});
+    h+=`<section><h2>Objet ${String(o.num||k+1).padStart(3,"0")} <small>${o.photos.length} photo(s)</small></h2><div class="r">${o.photos.map(p=>tuile(p,p===o.principale)).join("")}</div></section>`});
   for(const [c,t] of [["ensemble","Vues d'ensemble"],["ecart","Écartées"]]){E[c].forEach(p=>ordre.push(p));
     h+=`<section class="bac"><h2>${t} <small>${E[c].length} photo(s)</small></h2><div class="r">${E[c].map(p=>tuile(p,false)).join("")}</div></section>`}
   $("#liste").innerHTML=h;
@@ -82,7 +82,7 @@ function majSel(){document.querySelectorAll("#liste .t").forEach(t=>t.classList.
   $("#n").textContent=sel.size+" sélectionnée"+(sel.size>1?"s":"")}
 let cour=null;
 function ouvrir(id){cour=id;const dt=(E.details||{})[id]||{},o=E.objets.findIndex(x=>x.photos.includes(id));
-  $("#zoom img").src=`/p/${JOB}/${id}.jpg`;$("#fz-titre").textContent=(o>=0?"Objet "+String(o+1).padStart(3,"0"):"Hors objet")+" · "+((E.infos[id]||{}).h||"");
+  $("#zoom img").src=`/p/${JOB}/${id}.jpg`;$("#fz-titre").textContent=(o>=0?"Objet "+String(E.objets[o].num||o+1).padStart(3,"0"):"Hors objet")+" · "+((E.infos[id]||{}).h||"");
   $("#fz-leg").value=dt.d||"";$("#fz-rel").checked=!!dt.r;$("#zoom").classList.add("on");$("#fz-leg").focus()}
 function fermer(){$("#zoom").classList.remove("on");cour=null}
 async function sauver(){const leg=$("#fz-leg").value.trim(),rel=$("#fz-rel").checked;
@@ -95,7 +95,7 @@ $("#fz-prec").onclick=async()=>{await sauver()&&bouger(-1)};$("#fz-suiv").onclic
 $("#fz-leg").addEventListener("keydown",async ev=>{if(ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();await sauver()&&bouger(1)}});
 async function agir(type){
   const photos=ordre.filter(p=>sel.has(p));const corps={type,photos};
-  if(type==="deplacer"){const v=+$("#vers").value;if(!v||v<1||v>E.objets.length){msg("Indique le n° d'objet");return}corps.vers=v}
+  if(type==="deplacer"){const v=+$("#vers").value;if(!E.objets.some(o=>o.num===v)){msg("Indique un n° d'objet existant");return}corps.vers=v}
   if(type!=="annuler"&&!photos.length){msg("Sélectionne d'abord des photos");return}
   const r=await (await fetch(`/api/${JOB}/action`,{method:"POST",body:JSON.stringify(corps)})).json();
   if(r.erreur){msg("Erreur : "+r.erreur);return}

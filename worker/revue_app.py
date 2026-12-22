@@ -33,10 +33,20 @@ def dossier(job):
     return JOBS / job
 
 
+def numeroter(etat):
+    """Numéro stable par objet : ne change plus quand on fusionne ou crée (les fiches y renvoient)."""
+    n = max([o.get("num", 0) for o in etat["objets"]] + [0])
+    for o in etat["objets"]:
+        if not o.get("num"):
+            n += 1
+            o["num"] = n
+    return etat
+
+
 def lire_etat(job):
     f = dossier(job) / "revue" / "etat.json"
     if f.exists():
-        return json.loads(f.read_text())
+        return numeroter(json.loads(f.read_text()))
     props = json.loads((dossier(job) / "propositions.json").read_text())
     infos = {p["id"]: {"h": p["heure"], "f": p["fichier"]} for o in props["objets"] for p in o["photos"]}
     objets = [{"photos": [p["id"] for p in o["photos"]], "principale": o["photos"][0]["id"]} for o in props["objets"]]
@@ -84,8 +94,7 @@ def agir(etat, a):
         retirer(etat, sel)
         etat["objets"].insert(pos + 1, {"photos": sel, "principale": sel[0]})
     elif t == "deplacer":
-        n = int(a["vers"]) - 1
-        cible = etat["objets"][n]
+        cible = next(o for o in etat["objets"] if o["num"] == int(a["vers"]))
         retirer(etat, sel)
         cible["photos"] += sel
         cible["principale"] = cible["principale"] or sel[0]
@@ -109,7 +118,7 @@ def agir(etat, a):
         retirer(etat, sel)
         etat["objets"].append({"photos": sel, "principale": sel[0]})
     nettoyer(etat)
-    return etat
+    return numeroter(etat)
 
 
 def appliquer(etat):
@@ -128,7 +137,7 @@ def appliquer(etat):
             immich("/stacks", {"assetIds": ids}, "POST")
             faites += 1
         except Exception as e:  # noqa: BLE001
-            erreurs.append(f"objet {i:03d} : {e}")
+            erreurs.append(f"objet {o.get('num', i):03d} : {e}")
     return {"piles": faites, "erreurs": erreurs}
 
 

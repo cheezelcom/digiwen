@@ -22,9 +22,15 @@ footer input{width:70px}footer .sep{width:1px;height:28px;background:#456}
 button.go{background:var(--ok);color:#fff;font-weight:700}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:9}#zoom img{max-width:94vw;max-height:90vh}
 #zoom.on{display:grid}
+#zoom{grid-template-columns:1fr 340px;gap:16px;padding:20px;cursor:default}#zoom img{max-width:100%;max-height:90vh;justify-self:center}
+#fiche{background:#fff;color:var(--ink);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;align-self:center}
+#fiche textarea{min-height:110px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px}
+#fiche label{display:flex;gap:8px;align-items:center}#fiche .nav{display:flex;gap:6px}#fiche button{min-height:38px;border-radius:8px;border:1px solid #bbb;background:#fff;padding:0 12px;cursor:pointer}
+#fiche .ok{background:var(--ok);color:#fff;border:0;font-weight:700}#fiche small{color:var(--mute)}
+.t i{position:absolute;top:6px;right:6px;font-style:normal;font-size:12px;background:#fff;border-radius:4px;padding:0 3px}
 </style></head><body>
 <header><h1>Revue — __JOB__</h1><span id="resume">Chargement…</span>
-<span style="color:var(--mute);font-size:13px">Clic : sélectionner · Maj+clic : plage · double-clic : agrandir · touches N F D P V E R U Échap</span></header>
+<span style="color:var(--mute);font-size:13px">Clic : sélectionner · Maj+clic : plage · double-clic : légende et relevé (📝 légende · 🔎 à identifier) · touches N F D P V E R U Échap</span></header>
 <div id="liste"></div>
 <footer>
 <span id="n">0 sélectionnée</span>
@@ -42,13 +48,21 @@ button.go{background:var(--ok);color:#fff;font-weight:700}
 <span id="msg"></span>
 <button class="go" id="appliquer">Appliquer dans Immich</button>
 </footer>
-<div id="zoom"><img alt=""></div>
+<div id="zoom"><img alt=""><div id="fiche">
+<strong id="fz-titre"></strong>
+<label for="fz-leg">Légende (description courte, ou dimensions : L 120 × P 45 × H 85 cm)</label>
+<textarea id="fz-leg"></textarea>
+<label><input type="checkbox" id="fz-rel"> Relevé à identifier (étiquette, plaque, référence)</label>
+<div class="nav"><button id="fz-prec">← Préc.</button><button class="ok" id="fz-ok">Enregistrer</button><button id="fz-suiv">Suiv. →</button></div>
+<button id="fz-fermer">Fermer (Échap)</button>
+<small>Enregistré dans Immich (description de la photo, tag « À identifier »). Entrée+Ctrl : enregistrer et suivante.</small>
+</div></div>
 <script>
 const JOB="__JOB__";let E=null,sel=new Set(),ordre=[],dernier=null;
 const $=s=>document.querySelector(s);
 const msg=t=>{$("#msg").textContent=t};
 async function charger(){E=await (await fetch(`/api/${JOB}/etat`)).json();rendre()}
-function tuile(id,pr){const i=E.infos[id]||{};return `<div class="t${sel.has(id)?" sel":""}${pr?" pr":""}" data-id="${id}">${pr?"<b>★</b>":""}<img src="/v/${JOB}/${id}.webp" loading="lazy" alt=""><span>${(i.h||"").slice(6)}</span></div>`}
+function tuile(id,pr){const i=E.infos[id]||{},dt=(E.details||{})[id]||{};const ic=(dt.d?"📝":"")+(dt.r?"🔎":"");return `<div class="t${sel.has(id)?" sel":""}${pr?" pr":""}" data-id="${id}">${pr?"<b>★</b>":""}${ic?`<i>${ic}</i>`:""}<img src="/v/${JOB}/${id}.webp" loading="lazy" alt=""><span>${(i.h||"").slice(6)}</span></div>`}
 function rendre(){
   ordre=[];let h="";const at=E.a_trier||[];
   if(at.length){at.forEach(p=>ordre.push(p));h+=`<section class="bac" style="background:#fff4d6"><h2>À trier — nouvelles photos <small>${at.length} photo(s) · sélectionne puis Nouvel objet, Déplacer vers, ou Écarter</small></h2><div class="r">${at.map(p=>tuile(p,false)).join("")}</div></section>`}
@@ -64,8 +78,19 @@ function rendre(){
 $("#liste").addEventListener("click",ev=>{const t=ev.target.closest(".t");if(!t)return;const id=t.dataset.id;
   if(ev.shiftKey&&dernier){const a=ordre.indexOf(dernier),b=ordre.indexOf(id);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)sel.add(ordre[i])}
   else{sel.has(id)?sel.delete(id):sel.add(id)}dernier=id;rendre()});
-$("#liste").addEventListener("dblclick",ev=>{const t=ev.target.closest(".t");if(!t)return;$("#zoom img").src=`/p/${JOB}/${t.dataset.id}.jpg`;$("#zoom").classList.add("on")});
-$("#zoom").onclick=()=>$("#zoom").classList.remove("on");
+let cour=null;
+function ouvrir(id){cour=id;const dt=(E.details||{})[id]||{},o=E.objets.findIndex(x=>x.photos.includes(id));
+  $("#zoom img").src=`/p/${JOB}/${id}.jpg`;$("#fz-titre").textContent=(o>=0?"Objet "+String(o+1).padStart(3,"0"):"Hors objet")+" · "+((E.infos[id]||{}).h||"");
+  $("#fz-leg").value=dt.d||"";$("#fz-rel").checked=!!dt.r;$("#zoom").classList.add("on");$("#fz-leg").focus()}
+function fermer(){$("#zoom").classList.remove("on");cour=null}
+async function sauver(){const leg=$("#fz-leg").value.trim(),rel=$("#fz-rel").checked;
+  const r=await (await fetch(`/api/${JOB}/photo/${cour}`,{method:"POST",body:JSON.stringify({legende:leg,releve:rel})})).json();
+  if(r.erreur){msg("Erreur : "+r.erreur);return false}E.details=E.details||{};E.details[cour]={d:leg,r:rel};msg("Légende enregistrée");rendre();return true}
+function bouger(k){const i=ordre.indexOf(cour)+k;if(i>=0&&i<ordre.length)ouvrir(ordre[i])}
+$("#liste").addEventListener("dblclick",ev=>{const t=ev.target.closest(".t");if(t)ouvrir(t.dataset.id)});
+$("#fz-ok").onclick=sauver;$("#fz-fermer").onclick=fermer;
+$("#fz-prec").onclick=async()=>{await sauver()&&bouger(-1)};$("#fz-suiv").onclick=async()=>{await sauver()&&bouger(1)};
+$("#fz-leg").addEventListener("keydown",async ev=>{if(ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();await sauver()&&bouger(1)}});
 async function agir(type){
   const photos=ordre.filter(p=>sel.has(p));const corps={type,photos};
   if(type==="deplacer"){const v=+$("#vers").value;if(!v||v<1||v>E.objets.length){msg("Indique le n° d'objet");return}corps.vers=v}
@@ -79,7 +104,7 @@ $("#appliquer").onclick=async()=>{const k=E.objets.filter(o=>o.photos.length>1).
   if(!confirm(`Ajouter les photos rangées à l'album et créer ${k} piles dans Immich (une par objet de 2 photos ou plus, principale en tête) ?\nRien n'est supprimé ni publié.`))return;
   msg("Application en cours…");const r=await (await fetch(`/api/${JOB}/appliquer`,{method:"POST",body:"{}"})).json();
   msg(r.erreur?("Erreur : "+r.erreur):`${r.piles} piles créées${r.erreurs.length?" · "+r.erreurs.length+" erreur(s)":""}`)};
-document.addEventListener("keydown",ev=>{if(ev.target.tagName==="INPUT")return;
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&cour){fermer();return}if(cour||ev.target.tagName==="INPUT"||ev.target.tagName==="TEXTAREA")return;
   const k={n:"nouvel_objet",f:"fusionner",d:"deplacer",p:"principale",v:"ensemble",e:"ecart",r:"remettre",u:"annuler"}[ev.key.toLowerCase()];
   if(ev.key==="Escape"){sel.clear();$("#zoom").classList.remove("on");rendre()}else if(k)agir(k)});
 charger();

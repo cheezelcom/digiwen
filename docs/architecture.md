@@ -52,3 +52,10 @@ Chaque photo d'un import reçoit une **destination**. La liste est **ouverte et 
 - Les RAW (.dng) sont écartés d'office (doublons du JPG du même nom).
 - Les exports de l'app Insta360 (modèle `PHOTO_NORMAL`) sont signalés : un export est souvent un doublon d'un original de la carte.
 - Une photo dans la corbeille Immich n'est jamais restaurée sans accord explicite.
+
+## Légendes et relevés (22/12/2026)
+
+- **Ben** : dans l'outil de revue (double-clic sur une photo), légende courte sur la photo principale, dimensions sur la photo de mesure (`L 120 × P 45 × H 85 cm`), case « Relevé à identifier » sur les étiquettes, plaques et références. Enregistré dans Immich (description de la photo, tag « À identifier »).
+- **Automate** (relevés uniquement) : OCR → recherche en ligne de la référence → vérification contre la photo principale → légende `[auto]` dans Immich et champs de la fiche Airtable (titre proposé, marque, étiquette lue, sources). Ne remplace jamais un texte de Ben. Moteur : `claude -p` sur paprika (forfait).
+- **Prix** : étape ultérieure, une fois chaque produit identifié.
+- La X5 écrit le nom du fichier (`DCIM\Camera01\…`) dans la description EXIF : ignoré.

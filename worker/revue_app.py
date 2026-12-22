@@ -132,6 +132,50 @@ def appliquer(etat):
     return {"piles": faites, "erreurs": erreurs}
 
 
+TAG_RELEVE = "À identifier"
+_CACHE = {}
+
+
+def tag_releve_id():
+    for t in immich("/tags"):
+        if t["value"] == TAG_RELEVE:
+            return t["id"]
+    return immich("/tags", {"name": TAG_RELEVE}, "POST")["id"]
+
+
+def details_album(album):
+    """Légendes et tags des photos de l'album (mis en cache 30 s)."""
+    import time
+    c = _CACHE.get(album)
+    if c and time.time() - c[0] < 30:
+        return c[1]
+    res, page = {}, 1
+    while page:
+        r = immich("/search/metadata", {"albumIds": [album], "size": 250, "page": page, "withExif": True})
+        for a in r["assets"]["items"]:
+            d = (a.get("exifInfo") or {}).get("description") or ""
+            if d.startswith("DCIM\\"):  # la X5 écrit le nom du fichier dans la description : ignoré
+                d = ""
+            res[a["id"]] = {"d": d, "r": False}
+        page = int(r["assets"]["nextPage"]) if r["assets"].get("nextPage") else None
+    tid, page = tag_releve_id(), 1
+    while page:
+        r = immich("/search/metadata", {"albumIds": [album], "tagIds": [tid], "size": 250, "page": page})
+        for a in r["assets"]["items"]:
+            if a["id"] in res:
+                res[a["id"]]["r"] = True
+        page = int(r["assets"]["nextPage"]) if r["assets"].get("nextPage") else None
+    _CACHE[album] = (time.time(), res)
+    return res
+
+
+def enregistrer_photo(etat, pid, legende, releve):
+    immich(f"/assets/{pid}", {"description": legende}, "PUT")
+    tid = tag_releve_id()
+    immich(f"/tags/{tid}/assets", {"ids": [pid]}, "PUT" if releve else "DELETE")
+    _CACHE.pop(etat["album"], None)
+
+
 PAGE = (Path(__file__).with_name("revue_app.html")).read_text
 
 
@@ -157,6 +201,10 @@ class H(BaseHTTPRequestHandler):
                 with VERROU:
                     e = lire_etat(m.group(1))
                 e = {k: v for k, v in e.items() if k != "historique"} | {"annulable": bool(e["historique"])}
+                try:
+                    e["details"] = details_album(e["album"])
+                except Exception:  # noqa: BLE001
+                    e["details"] = {}
                 return self.envoyer(200, e)
             m = re.fullmatch(r"/v/([A-Z0-9-]+)/([0-9a-f-]{36})\.webp", self.path)
             if m:
@@ -184,6 +232,13 @@ class H(BaseHTTPRequestHandler):
         try:
             n = int(self.headers.get("Content-Length", 0))
             a = json.loads(self.rfile.read(n) or b"{}")
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/photo/([0-9a-f-]{36})", self.path)
+            if m:
+                e = lire_etat(m.group(1))
+                if m.group(2) not in e["infos"]:
+                    return self.envoyer(404, {"erreur": "photo hors du lot"})
+                enregistrer_photo(e, m.group(2), str(a.get("legende", ""))[:2000], bool(a.get("releve")))
+                return self.envoyer(200, {"ok": True})
             m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|appliquer)", self.path)
             if not m:
                 return self.envoyer(404, {"erreur": "introuvable"})

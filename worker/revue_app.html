@@ -50,14 +50,15 @@ const msg=t=>{$("#msg").textContent=t};
 async function charger(){E=await (await fetch(`/api/${JOB}/etat`)).json();rendre()}
 function tuile(id,pr){const i=E.infos[id]||{};return `<div class="t${sel.has(id)?" sel":""}${pr?" pr":""}" data-id="${id}">${pr?"<b>★</b>":""}<img src="/v/${JOB}/${id}.webp" loading="lazy" alt=""><span>${(i.h||"").slice(6)}</span></div>`}
 function rendre(){
-  ordre=[];let h="";
+  ordre=[];let h="";const at=E.a_trier||[];
+  if(at.length){at.forEach(p=>ordre.push(p));h+=`<section class="bac" style="background:#fff4d6"><h2>À trier — nouvelles photos <small>${at.length} photo(s) · sélectionne puis Nouvel objet, Déplacer vers, ou Écarter</small></h2><div class="r">${at.map(p=>tuile(p,false)).join("")}</div></section>`}
   E.objets.forEach((o,k)=>{o.photos.forEach(p=>ordre.push(p));
     h+=`<section><h2>Objet ${String(k+1).padStart(3,"0")} <small>${o.photos.length} photo(s)</small></h2><div class="r">${o.photos.map(p=>tuile(p,p===o.principale)).join("")}</div></section>`});
   for(const [c,t] of [["ensemble","Vues d'ensemble"],["ecart","Écartées"]]){E[c].forEach(p=>ordre.push(p));
     h+=`<section class="bac"><h2>${t} <small>${E[c].length} photo(s)</small></h2><div class="r">${E[c].map(p=>tuile(p,false)).join("")}</div></section>`}
   $("#liste").innerHTML=h;
   const n=Object.keys(E.infos).length;
-  $("#resume").textContent=`${n} photos · ${E.objets.length} objets · ${E.ensemble.length} vues d'ensemble · ${E.ecart.length} écartées`;
+  $("#resume").textContent=`${n} photos · ${E.objets.length} objets · ${E.ensemble.length} vues d'ensemble · ${E.ecart.length} écartées${(E.a_trier||[]).length?" · "+E.a_trier.length+" à trier":""}`;
   $("#n").textContent=sel.size+" sélectionnée"+(sel.size>1?"s":"");
 }
 $("#liste").addEventListener("click",ev=>{const t=ev.target.closest(".t");if(!t)return;const id=t.dataset.id;
@@ -75,7 +76,7 @@ async function agir(type){
 document.querySelectorAll("footer [data-a]").forEach(b=>b.onclick=()=>agir(b.dataset.a));
 $("#aucun").onclick=()=>{sel.clear();rendre()};
 $("#appliquer").onclick=async()=>{const k=E.objets.filter(o=>o.photos.length>1).length;
-  if(!confirm(`Créer ${k} piles dans Immich (une par objet de 2 photos ou plus, principale en tête) ?\nRien n'est supprimé ni publié.`))return;
+  if(!confirm(`Ajouter les photos rangées à l'album et créer ${k} piles dans Immich (une par objet de 2 photos ou plus, principale en tête) ?\nRien n'est supprimé ni publié.`))return;
   msg("Application en cours…");const r=await (await fetch(`/api/${JOB}/appliquer`,{method:"POST",body:"{}"})).json();
   msg(r.erreur?("Erreur : "+r.erreur):`${r.piles} piles créées${r.erreurs.length?" · "+r.erreurs.length+" erreur(s)":""}`)};
 document.addEventListener("keydown",ev=>{if(ev.target.tagName==="INPUT")return;

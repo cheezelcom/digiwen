@@ -58,6 +58,7 @@ def retirer(etat, ids):
         if o["principale"] in ids or o["principale"] not in o["photos"]:
             o["principale"] = o["photos"][0] if o["photos"] else None
     etat["ensemble"] = [p for p in etat["ensemble"] if p not in ids]
+    etat["a_trier"] = [p for p in etat.get("a_trier", []) if p not in ids]
     etat["ecart"] = [p for p in etat["ecart"] if p not in ids]
 
 
@@ -112,8 +113,13 @@ def agir(etat, a):
 
 
 def appliquer(etat):
-    """Une pile Immich par objet de 2 photos ou plus, principale en tête."""
+    """Ajoute à l'album les photos rangées en objets, puis une pile Immich par objet de 2 photos ou plus."""
     faites, erreurs = 0, []
+    a_ajouter = [p for o in etat["objets"] for p in o["photos"]]
+    try:
+        immich(f"/albums/{etat['album']}/assets", {"ids": a_ajouter}, "PUT")
+    except Exception as e:  # noqa: BLE001
+        erreurs.append(f"album : {e}")
     for i, o in enumerate(etat["objets"], 1):
         if len(o["photos"]) < 2:
             continue

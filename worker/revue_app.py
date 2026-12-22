@@ -152,37 +152,50 @@ def tag_releve_id():
     return immich("/tags", {"name": TAG_RELEVE}, "POST")["id"]
 
 
-def details_album(album):
-    """Légendes et tags des photos de l'album (mis en cache 30 s)."""
-    import time
-    c = _CACHE.get(album)
-    if c and time.time() - c[0] < 30:
-        return c[1]
-    res, page = {}, 1
-    while page:
-        r = immich("/search/metadata", {"albumIds": [album], "size": 250, "page": page, "withExif": True})
-        for a in r["assets"]["items"]:
-            d = (a.get("exifInfo") or {}).get("description") or ""
-            if d.startswith("DCIM\\"):  # la X5 écrit le nom du fichier dans la description : ignoré
-                d = ""
-            res[a["id"]] = {"d": d, "r": False}
-        page = int(r["assets"]["nextPage"]) if r["assets"].get("nextPage") else None
-    tid, page = tag_releve_id(), 1
-    while page:
-        r = immich("/search/metadata", {"albumIds": [album], "tagIds": [tid], "size": 250, "page": page})
-        for a in r["assets"]["items"]:
-            if a["id"] in res:
-                res[a["id"]]["r"] = True
-        page = int(r["assets"]["nextPage"]) if r["assets"].get("nextPage") else None
-    _CACHE[album] = (time.time(), res)
+def fichier_legendes(job):
+    return dossier(job) / "revue" / "legendes.json"
+
+
+def lire_legendes(job):
+    f = fichier_legendes(job)
+    return json.loads(f.read_text()) if f.exists() else {}
+
+
+def lire_auto(job):
+    """Textes lus automatiquement (identification), par photo."""
+    res = {}
+    for f in sorted((dossier(job) / "identification").glob("*.json")):
+        try:
+            r = json.loads(f.read_text())
+        except ValueError:
+            continue
+        for rel in r.get("releves", []):
+            i = int(rel.get("photo", 0))
+            if 1 <= i <= len(r.get("_photos", [])) and rel.get("texte_lu"):
+                res[r["_photos"][i - 1]] = rel["texte_lu"]
     return res
 
 
-def enregistrer_photo(etat, pid, legende, releve):
-    immich(f"/assets/{pid}", {"description": legende}, "PUT")
-    tid = tag_releve_id()
-    immich(f"/tags/{tid}/assets", {"ids": [pid]}, "PUT" if releve else "DELETE")
-    _CACHE.pop(etat["album"], None)
+def details(job):
+    """Légendes de Ben (stockées par Digiwen) + textes lus automatiquement.
+    Immich ne garde pas les descriptions des bibliothèques externes (sidecar non inscriptible) : Digiwen fait foi."""
+    leg, auto = lire_legendes(job), lire_auto(job)
+    return {pid: {"d": v.get("d", ""), "r": v.get("r", False), "a": auto.get(pid, "")} for pid, v in leg.items()} | \
+           {pid: {"d": "", "r": False, "a": t} for pid, t in auto.items() if pid not in leg}
+
+
+def enregistrer_photo(job, pid, legende, releve):
+    leg = lire_legendes(job)
+    leg[pid] = {"d": legende, "r": releve}
+    f = fichier_legendes(job)
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(leg, ensure_ascii=False, indent=1))
+    tmp.replace(f)
+    try:  # tag Immich en plus, pour retrouver les relevés depuis l'app
+        tid = tag_releve_id()
+        immich(f"/tags/{tid}/assets", {"ids": [pid]}, "PUT" if releve else "DELETE")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 PAGE = (Path(__file__).with_name("revue_app.html")).read_text
@@ -211,7 +224,7 @@ class H(BaseHTTPRequestHandler):
                     e = lire_etat(m.group(1))
                 e = {k: v for k, v in e.items() if k != "historique"} | {"annulable": bool(e["historique"])}
                 try:
-                    e["details"] = details_album(e["album"])
+                    e["details"] = details(m.group(1))
                 except Exception:  # noqa: BLE001
                     e["details"] = {}
                 return self.envoyer(200, e)
@@ -246,7 +259,8 @@ class H(BaseHTTPRequestHandler):
                 e = lire_etat(m.group(1))
                 if m.group(2) not in e["infos"]:
                     return self.envoyer(404, {"erreur": "photo hors du lot"})
-                enregistrer_photo(e, m.group(2), str(a.get("legende", ""))[:2000], bool(a.get("releve")))
+                with VERROU:
+                    enregistrer_photo(m.group(1), m.group(2), str(a.get("legende", ""))[:2000], bool(a.get("releve")))
                 return self.envoyer(200, {"ok": True})
             m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|appliquer)", self.path)
             if not m:

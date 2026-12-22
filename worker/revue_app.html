@@ -52,10 +52,11 @@ button.go{background:var(--ok);color:#fff;font-weight:700}
 <strong id="fz-titre"></strong>
 <label for="fz-leg">Légende (description courte, ou dimensions : L 120 × P 45 × H 85 cm)</label>
 <textarea id="fz-leg"></textarea>
+<div id="fz-auto" style="background:#f6f5ef;border-left:4px solid #d6127e;padding:6px 8px;font-size:13px;display:none"></div>
 <label><input type="checkbox" id="fz-rel"> Relevé à identifier (étiquette, plaque, référence)</label>
 <div class="nav"><button id="fz-prec">← Préc.</button><button class="ok" id="fz-ok">Enregistrer</button><button id="fz-suiv">Suiv. →</button></div>
 <button id="fz-fermer">Fermer (Échap)</button>
-<small>Enregistré dans Immich (description de la photo, tag « À identifier »). Entrée+Ctrl : enregistrer et suivante.</small>
+<small>Enregistré dans Digiwen (et tag « À identifier » dans Immich). Entrée+Ctrl : enregistrer et suivante.</small>
 </div></div>
 <script>
 const JOB="__JOB__";let E=null,sel=new Set(),ordre=[],dernier=null;
@@ -83,11 +84,11 @@ function majSel(){document.querySelectorAll("#liste .t").forEach(t=>t.classList.
 let cour=null;
 function ouvrir(id){cour=id;const dt=(E.details||{})[id]||{},o=E.objets.findIndex(x=>x.photos.includes(id));
   $("#zoom img").src=`/p/${JOB}/${id}.jpg`;$("#fz-titre").textContent=(o>=0?"Objet "+String(E.objets[o].num||o+1).padStart(3,"0"):"Hors objet")+" · "+((E.infos[id]||{}).h||"");
-  $("#fz-leg").value=dt.d||"";$("#fz-rel").checked=!!dt.r;$("#zoom").classList.add("on");$("#fz-leg").focus()}
+  $("#fz-leg").value=dt.d||"";$("#fz-rel").checked=!!dt.r;const fa=$("#fz-auto");fa.style.display=dt.a?"block":"none";fa.textContent=dt.a?"Lu automatiquement : "+dt.a:"";$("#zoom").classList.add("on");$("#fz-leg").focus()}
 function fermer(){$("#zoom").classList.remove("on");cour=null}
 async function sauver(){const leg=$("#fz-leg").value.trim(),rel=$("#fz-rel").checked;
   const r=await (await fetch(`/api/${JOB}/photo/${cour}`,{method:"POST",body:JSON.stringify({legende:leg,releve:rel})})).json();
-  if(r.erreur){msg("Erreur : "+r.erreur);return false}E.details=E.details||{};E.details[cour]={d:leg,r:rel};msg("Légende enregistrée");rendre();return true}
+  if(r.erreur){msg("Erreur : "+r.erreur);return false}E.details=E.details||{};E.details[cour]={...(E.details[cour]||{}),d:leg,r:rel};msg("Légende enregistrée");rendre();return true}
 function bouger(k){const i=ordre.indexOf(cour)+k;if(i>=0&&i<ordre.length)ouvrir(ordre[i])}
 $("#liste").addEventListener("dblclick",ev=>{const t=ev.target.closest(".t");if(t)ouvrir(t.dataset.id)});
 $("#fz-ok").onclick=sauver;$("#fz-fermer").onclick=fermer;

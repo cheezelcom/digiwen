@@ -24,8 +24,15 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - Airtable : base `appuWEU2yLJFHtYC9`, table Articles `tblS5OMK2l98Stgv8`, lot `recFlWn57LQcSbyRl`.
 - Outil de revue : http://10.0.0.1:8790/job/SAM-STMARTIN-01/ (service systemd `digiwen-revue`).
 - Données : `/srv/data/digiwen/capture/digiwen/jobs/SAM-STMARTIN-01/` (`revue/etat.json`, `legendes.json`, `identification/`, `prix/`).
-- Copie de travail sur paprika : `/workspace/projects/digiwen` (non synchronisée avec git : y recopier les fichiers modifiés).
+- Clone git sur paprika : `/workspace/projects/digiwen` (depuis le 23/12 ; ancienne copie gardée dans `digiwen.old-20261223`). On y développe, teste et pousse.
 - catalogue.digiwen.com est **hors ligne** depuis l'incident CPL. Avant toute republication : publier uniquement les photos de l'album, passer un filtre de contenu sensible, et obtenir la validation explicite de Ben.
+
+## Organisation du travail (depuis le 23/12)
+
+- **Développement** : Claude Code sur paprika, dans le clone, lancé par `./scripts/claude.sh` (MCP Hostinger et Airtable déclarés dans `.mcp.json`).
+- **Exploitation** (revue des lots, validation des fiches et des prix, décisions de publication) : un projet léger dans le chat Claude.
+- Le lien entre les deux, c'est ce fichier : chacun le met à jour.
+- À faire par Ben : créer un jeton Airtable (PAT, accès à la base `appuWEU2yLJFHtYC9`) et l'ajouter dans `.env.master` sous le nom `AIRTABLE_API_KEY`. Sans ce jeton, le MCP Airtable de Claude Code ne démarre pas.
 
 ## Étapes suivantes
 

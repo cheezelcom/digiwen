@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "hostinger": {
+      "command": "npx",
+      "args": ["-y", "hostinger-api-mcp"],
+      "env": { "API_TOKEN": "${HOSTINGER_API_TOKEN}" }
+    },
+    "airtable": {
+      "command": "npx",
+      "args": ["-y", "airtable-mcp-server"],
+      "env": { "AIRTABLE_API_KEY": "${AIRTABLE_API_KEY}" }
+    }
+  }
+}

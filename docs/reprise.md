@@ -11,11 +11,11 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - Identification complète. Les fiches Airtable contiennent : titre, description, marque, catégorie, étiquette lue, notes (confiance, points à confirmer sans demande de mesures, sources).
 - Ben ne relève les dimensions que quand c'est utile : ne pas les réclamer (règle 6 de `identifier.py`).
 
-## Estimation des prix (en cours)
+## Estimation des prix
 
 - Script : `worker/estimer_prix.py`, qui lance `claude -p` avec WebSearch. Résultats dans `jobs/SAM-STMARTIN-01/prix/<num>.json`.
 - **39 objets estimés** : les 10 échecs (036 à 044 et 046) ont été relancés avec succès le 23/12. Confiance basse pour 039, 042, 043, 044 et 046.
-- Champs Airtable créés : **Prix estimé** (`flddHd0DhoHQjA0IP`) et **Estimation prix** (`flddsrSCQVIwj6qvM`). Ils ne sont **pas encore remplis**.
+- Champs Airtable créés : **Prix estimé** (`flddHd0DhoHQjA0IP`) et **Estimation prix** (`flddsrSCQVIwj6qvM`). Ils sont **remplis** pour les 39 objets (reportés le 23/12).
 - Le champ **Prix** (`fld5bLMXJ20FrNE8c`) reste réservé à Ben : il valide les prix en le remplissant.
 
 ## Repères techniques
@@ -35,7 +35,6 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Étapes suivantes
 
-1. Remplir Prix estimé et Estimation prix dans Airtable.
-2. Ben valide les prix.
-3. Sorties : catalogue PDF et/ou export Facebook Marketplace (aucune publication sans l'accord de Ben).
-4. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.
+1. Ben valide les prix (champ Prix).
+2. Sorties : catalogue PDF et/ou export Facebook Marketplace (aucune publication sans l'accord de Ben).
+3. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.

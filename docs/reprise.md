@@ -14,8 +14,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 ## Estimation des prix (en cours)
 
 - Script : `worker/estimer_prix.py`, qui lance `claude -p` avec WebSearch. Résultats dans `jobs/SAM-STMARTIN-01/prix/<num>.json`.
-- **29 objets estimés**. **10 en échec** (objets 036 à 046), probablement à cause de la limite d'usage du forfait : sortie vide. À relancer :
-  `python3 worker/estimer_prix.py --job SAM-STMARTIN-01 --objets 36,37,38,39,40,41,42,43,44,46`
+- **39 objets estimés** : les 10 échecs (036 à 044 et 046) ont été relancés avec succès le 23/12. Confiance basse pour 039, 042, 043, 044 et 046.
 - Champs Airtable créés : **Prix estimé** (`flddHd0DhoHQjA0IP`) et **Estimation prix** (`flddsrSCQVIwj6qvM`). Ils ne sont **pas encore remplis**.
 - Le champ **Prix** (`fld5bLMXJ20FrNE8c`) reste réservé à Ben : il valide les prix en le remplissant.
 
@@ -36,7 +35,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Étapes suivantes
 
-1. Relancer les 10 estimations, puis remplir Prix estimé et Estimation prix dans Airtable.
+1. Remplir Prix estimé et Estimation prix dans Airtable.
 2. Ben valide les prix.
 3. Sorties : catalogue PDF et/ou export Facebook Marketplace (aucune publication sans l'accord de Ben).
 4. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.

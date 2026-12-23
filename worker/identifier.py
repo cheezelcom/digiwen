@@ -32,6 +32,8 @@ Photos marquées « relevé » par Ben (étiquette, plaque, référence) : {rele
    dont tu es sûr et remplace le reste par [illisible] ; ne complète jamais un mot par déduction.
 5. Dans "releves", ne mets que les photos portant un vrai texte d'identification (marque, modèle, référence, série,
    plaque, étiquette, mesure). Pas les logos répétés ni les photos d'ensemble.
+6. Dans "a_confirmer", ne demande pas de mesurer l'objet : Ben ne relève les dimensions que quand c'est utile.
+   Utilise les mesures qu'il donne, sans réclamer celles qui manquent.
 
 Réponds UNIQUEMENT par un objet JSON, sans texte autour :
 {{"titre": "titre d'annonce court et précis", "categorie": "", "marque": "", "modele": "", "reference": "",

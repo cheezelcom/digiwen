@@ -35,11 +35,12 @@ def dossier(job):
 
 def numeroter(etat):
     """Numéro stable par objet : ne change plus quand on fusionne ou crée (les fiches y renvoient)."""
-    n = max([o.get("num", 0) for o in etat["objets"]] + [0])
+    n = max([o.get("num", 0) for o in etat["objets"]] + [etat.get("num_max", 0)])
     for o in etat["objets"]:
         if not o.get("num"):
             n += 1
             o["num"] = n
+    etat["num_max"] = n  # un numéro n'est jamais réutilisé, même après fusion ou suppression
     return etat
 
 
@@ -129,9 +130,16 @@ def appliquer(etat):
         immich(f"/albums/{etat['album']}/assets", {"ids": a_ajouter}, "PUT")
     except Exception as e:  # noqa: BLE001
         erreurs.append(f"album : {e}")
+    try:
+        piles = {a["id"]: st for st in immich("/stacks") for a in st["assets"]}
+    except Exception:  # noqa: BLE001
+        piles = {}
     for i, o in enumerate(etat["objets"], 1):
         if len(o["photos"]) < 2:
             continue
+        actuelle = piles.get(o["principale"])
+        if actuelle and actuelle["primaryAssetId"] == o["principale"] and {a["id"] for a in actuelle["assets"]} == set(o["photos"]):
+            continue  # déjà conforme : on ne recrée pas la pile (son identifiant reste stable)
         ids = [o["principale"]] + [p for p in o["photos"] if p != o["principale"]]
         try:
             immich("/stacks", {"assetIds": ids}, "POST")

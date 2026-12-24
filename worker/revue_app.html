@@ -2,124 +2,252 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Revue __JOB__</title>
 <style>
-:root{--bg:#f6f5ef;--ink:#14232c;--mute:#5b6870;--line:#d9dccf;--ok:#1f8a4c;--acc:#d6127e;--brown:#a8551b}
-*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:120px}
-header{padding:12px 18px;border-bottom:3px solid var(--brown);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
-h1{margin:0;font-size:22px}#resume{color:var(--mute)}
-section{padding:8px 18px;border-bottom:1px solid var(--line)}
-section.bac{background:#ecebe3}
-h2{font-size:15px;margin:0 0 6px;display:flex;gap:10px;align-items:center}h2 small{color:var(--mute);font-weight:400}
-.r{display:flex;flex-wrap:wrap;gap:6px}
-.t{position:relative;cursor:pointer;user-select:none}
-.t img{height:120px;display:block;border-radius:6px;border:4px solid transparent}
-.t.sel img{border-color:var(--acc)}.t.pr img{outline:2px solid var(--ok);outline-offset:-2px}
-.t b{position:absolute;top:6px;left:6px;background:var(--ok);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
-.t span{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 4px;border-radius:3px}
-footer{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-footer button,footer input,footer select{min-height:38px;border-radius:8px;border:0;padding:0 12px;font:inherit;cursor:pointer}
-footer input{width:70px}footer .sep{width:1px;height:28px;background:#456}
-#n{min-width:110px}#msg{color:#bfe3ee;margin-left:auto}
-button.go{background:var(--ok);color:#fff;font-weight:700}
-#zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:9}#zoom img{max-width:94vw;max-height:90vh}
-#zoom.on{display:grid}
-#zoom{grid-template-columns:1fr 340px;gap:16px;padding:20px;cursor:default}#zoom img{max-width:100%;max-height:90vh;justify-self:center}
-#fiche{background:#fff;color:var(--ink);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;align-self:center}
-#fiche textarea{min-height:110px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px}
-#fiche label{display:flex;gap:8px;align-items:center}#fiche .nav{display:flex;gap:6px}#fiche button{min-height:38px;border-radius:8px;border:1px solid #bbb;background:#fff;padding:0 12px;cursor:pointer}
-#fiche .ok{background:var(--ok);color:#fff;border:0;font-weight:700}#fiche small{color:var(--mute)}
-.t i{position:absolute;top:6px;right:6px;font-style:normal;font-size:12px;background:#fff;border-radius:4px;padding:0 3px}
+:root{--bg:#f6f5ef;--ink:#14232c;--mute:#5b6870;--line:#d9dccf;--ok:#1f8a4c;--acc:#d6127e;--brown:#a8551b;--h:56px;--t:150px}
+*{box-sizing:border-box}html{scroll-padding-top:calc(var(--h) + 8px)}
+body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:36px;border-radius:8px;border:1px solid #c4c8bb;background:#fff;padding:0 12px;white-space:nowrap}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #2b7bb9;outline-offset:1px}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;height:var(--h);padding:0 16px;background:#fff;border-bottom:3px solid var(--brown);display:flex;gap:8px;align-items:center}
+h1{margin:0 auto 0 0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header a{color:var(--ink);padding:6px 8px;white-space:nowrap}
+.go{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+#corps{display:grid;grid-template-columns:290px minmax(0,1fr)}
+nav{position:sticky;top:var(--h);height:calc(100vh - var(--h));overflow-y:auto;border-right:1px solid var(--line);background:#fff;padding:10px 8px 90px}
+nav input{width:100%;height:36px;border:1px solid #c4c8bb;border-radius:8px;padding:0 10px;margin-bottom:8px}
+.nl{display:flex;gap:10px;align-items:center;width:100%;border:2px solid transparent;border-radius:8px;padding:4px 6px;min-height:40px;text-align:left;background:none;white-space:normal}
+.nl:hover{background:var(--bg);border-color:transparent}.nl.ici{background:#e9ede2}
+.nl img{width:44px;height:44px;object-fit:cover;border-radius:5px;flex:none}
+.nl .tx{min-width:0;flex:1}.nl .tx b,.nl .tx small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl b{font-weight:600;font-size:14px}.nl small,.nb{color:var(--mute);font-size:12.5px}
+.nv{border:2px dashed #b9beae;justify-content:center;color:var(--mute);margin:4px 0}
+nav hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.alerte{background:#fff4d6;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:8px}
+main{padding:0 0 130px}
+section{padding:12px 18px 16px;border-bottom:1px solid var(--line)}section.bac{background:#ecebe3}section.neuf{background:#fff4d6}
+h2{font-size:16px;margin:0 0 8px;display:flex;gap:10px;align-items:center}h2 small{color:var(--mute);font-weight:400;font-size:13.5px}
+h2 button{margin-left:auto;min-height:30px;font-size:13px;font-weight:400}
+.r{display:flex;flex-wrap:wrap;gap:8px}
+.t{position:relative;width:var(--t);height:var(--t);border-radius:8px;background:#e2e3da;cursor:grab;user-select:none;border:3px solid transparent}
+.t>img{width:100%;height:100%;object-fit:contain;display:block;border-radius:5px;pointer-events:none}
+.t.pr{border-color:var(--ok)}.t.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.t.avant::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:5px;border-radius:3px;background:var(--acc)}
+.t button{position:absolute;top:4px;min-height:30px;width:30px;padding:0;border:0;background:rgba(20,35,44,.72);color:#fff;font-size:15px;opacity:0}
+.t:hover button,.t button:focus-visible,.t .st.on{opacity:1}
+.t .st{left:4px}.t .st.on{background:var(--ok)}.t .ec{right:4px}.t .lo{right:38px}
+.t span{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
+.t .pdf{right:auto;left:4px;background:var(--ok)}
+.cible{outline:3px solid var(--acc);outline-offset:-3px;background:#fbe3f0!important}
+#barre{position:fixed;z-index:6;bottom:16px;left:calc(50% + 145px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);width:max-content;max-width:calc(100vw - 330px)}
+select{height:36px;border:1px solid #c4c8bb;border-radius:8px;background:#fff;padding:0 6px}
+#barre button,#barre select{color:var(--ink);min-height:36px;border-radius:8px}#barre .nu{background:none;color:#fff;border-color:#6b7a83}
+#toast{position:fixed;z-index:12;top:calc(var(--h) + 12px);right:18px;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;max-width:min(460px,90vw)}
+#toast.err{background:#a3221a}#toast button{color:var(--ink);min-height:30px}
+dialog{border:0;border-radius:12px;padding:18px;color:var(--ink);width:min(560px,92vw);max-height:84vh}dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h3{margin:0 0 10px}#ch-q{width:100%;height:40px;border:1px solid #c4c8bb;border-radius:8px;padding:0 10px}
+#ch-l{max-height:52vh;overflow:auto;margin:10px 0}
+#aide dt{font-weight:600;margin-top:8px}#aide dd{margin:0;color:var(--mute)}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:20px}
+#zoom>img{max-width:100%;max-height:calc(100vh - 40px);place-self:center}
+#fiche{background:#fff;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;align-self:center;max-height:100%;overflow:auto}
+#fiche textarea{min-height:90px;padding:8px;border:1px solid #c4c8bb;border-radius:8px}
+#fiche label{display:flex;gap:8px;align-items:center}#fiche .duo{display:flex;gap:6px}#fiche .duo button{flex:1}#fiche small{color:var(--mute)}
+#fz-auto{background:var(--bg);border-left:4px solid var(--acc);padding:6px 8px;font-size:13px}
+@media(max-width:900px){#corps{grid-template-columns:1fr}nav{display:none}header{overflow-x:auto}#barre{left:50%;width:96vw;max-width:96vw}#zoom{grid-template-columns:1fr;overflow:auto}.t button{opacity:1}}
 </style></head><body>
-<header><h1>Revue — __JOB__</h1><span id="resume">Chargement…</span>
-<a href="/job/__JOB__/catalogue.pdf" target="_blank" title="Brouillon interne, régénéré à chaque clic (quelques secondes)">Catalogue PDF (brouillon)</a>
-<span style="color:var(--mute);font-size:13px">Clic : sélectionner · Maj+clic : plage · double-clic : légende et relevé (📝 légende · 🔎 à identifier) · touches N F D P V E R U Échap</span></header>
-<div id="liste"></div>
-<footer>
-<span id="n">0 sélectionnée</span>
-<button data-a="nouvel_objet" title="N">Nouvel objet</button>
-<button data-a="fusionner" title="F">Fusionner les objets</button>
-<input id="vers" type="number" min="1" placeholder="n°"><button data-a="deplacer" title="D">Déplacer vers</button>
-<button data-a="principale" title="P">★ Principale</button>
-<span class="sep"></span>
-<button data-a="ensemble" title="V">Vue d'ensemble</button>
-<button data-a="ecart" title="E">Écarter</button>
-<button data-a="remettre" title="R">Remettre en objet</button>
-<span class="sep"></span>
-<button data-a="annuler" title="U">Annuler</button>
-<button id="aucun">Désélectionner</button>
-<span class="sep"></span>
-<select id="dbl-niv" title="Sensibilité de la recherche"><option value="strict">strict</option><option value="normal" selected>normal</option><option value="large">large</option></select>
-<button id="doublons" title="Sélectionne les prises presque identiques de chaque objet ; rien n'est écarté avant « Écarter »">Doublons</button>
-<span id="msg"></span>
-<button class="go" id="appliquer">Appliquer dans Immich</button>
-</footer>
-<div id="zoom"><img alt=""><div id="fiche">
+<header><h1>Revue — __JOB__</h1>
+<button id="annuler" title="Annuler la dernière action (U)">↶ Annuler</button>
+<button id="doublons" title="Propose les prises presque identiques de chaque objet">Doublons</button>
+<select id="taille" title="Taille des photos" aria-label="Taille des photos"><option value="110">Petites</option><option value="150">Moyennes</option><option value="220">Grandes</option></select>
+<button id="b-aide">Aide</button>
+<a href="/job/__JOB__/catalogue.pdf" target="_blank" title="Brouillon interne, régénéré à chaque clic (quelques secondes)">Catalogue PDF</a>
+<button class="go" id="appliquer">Appliquer dans Immich</button></header>
+<div id="corps"><nav aria-label="Objets"><input id="q" type="search" placeholder="Chercher un objet, une réf." aria-label="Chercher un objet"><div id="menu"></div></nav><main id="liste">Chargement…</main></div>
+<div id="barre" hidden></div>
+<div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
+<dialog id="choix"><h3>Déplacer vers…</h3><input id="ch-q" type="search" placeholder="N° d'objet, réf. ou titre" aria-label="Chercher l'objet de destination"><div id="ch-l"></div><button id="ch-x">Fermer</button></dialog>
+<dialog id="aide"><h3>Comment réorganiser</h3><dl>
+<dt>Glisser une photo</dt><dd>Sur un objet, à droite ou dans la liste de gauche : elle le rejoint. Entre deux photos : elle prend cette place. Si la photo fait partie d'une sélection, toute la sélection suit.</dd>
+<dt>★ sur une photo</dt><dd>En fait la principale de son objet.</dd>
+<dt>✕ sur une photo</dt><dd>L'écarte. Rien n'est supprimé dans Immich.</dd>
+<dt>⤢ ou double-clic</dt><dd>Agrandit la photo, avec légende et relevé.</dd>
+<dt>Clic, Maj+clic</dt><dd>Sélectionne une photo, une plage. Les actions apparaissent en bas.</dd>
+<dt>Étiquette « PDF »</dt><dd>La principale et les trois photos suivantes sont celles du catalogue, si elles sont dans l'album du lot.</dd>
+<dt>Clavier</dt><dd>N nouvel objet · D déplacer · F fusionner · P principale · E écarter · V vue d'ensemble · U annuler · Échap désélectionner. Photo agrandie : ← et →.</dd></dl><button id="aide-x">Fermer</button></dialog>
+<div id="zoom" hidden><img alt=""><div id="fiche">
 <strong id="fz-titre"></strong>
-<label for="fz-leg">Légende (description courte, ou dimensions : L 120 × P 45 × H 85 cm)</label>
-<textarea id="fz-leg"></textarea>
-<div id="fz-auto" style="background:#f6f5ef;border-left:4px solid #d6127e;padding:6px 8px;font-size:13px;display:none"></div>
+<div class="duo" id="fz-act"><button id="fz-star">★ Principale</button><button id="fz-ecart">✕ Écarter</button></div>
+<label for="fz-leg">Légende (ou dimensions : L 120 × P 45 × H 85 cm)</label>
+<textarea id="fz-leg"></textarea><div id="fz-auto"></div>
 <label><input type="checkbox" id="fz-rel"> Relevé à identifier (étiquette, plaque, référence)</label>
-<div class="nav"><button id="fz-prec">← Préc.</button><button class="ok" id="fz-ok">Enregistrer</button><button id="fz-suiv">Suiv. →</button></div>
+<div class="duo"><button id="fz-prec">← Préc.</button><button id="fz-suiv">Suiv. →</button></div>
 <button id="fz-fermer">Fermer (Échap)</button>
-<small>Enregistré dans Digiwen (et tag « À identifier » dans Immich). Entrée+Ctrl : enregistrer et suivante.</small>
+<small>La légende et le relevé sont enregistrés quand tu changes de photo ou fermes.</small>
 </div></div>
 <script>
-const JOB="__JOB__";let E=null,sel=new Set(),ordre=[],dernier=null;
-const $=s=>document.querySelector(s);
-const msg=t=>{$("#msg").textContent=t};
-async function charger(){E=await (await fetch(`/api/${JOB}/etat`)).json();rendre()}
-function tuile(id,pr){const i=E.infos[id]||{},dt=(E.details||{})[id]||{};const ic=(dt.d?"📝":"")+(dt.r?"🔎":"");return `<div class="t${sel.has(id)?" sel":""}${pr?" pr":""}" data-id="${id}">${pr?"<b>★</b>":""}${ic?`<i>${ic}</i>`:""}<img src="/v/${JOB}/${id}.webp" loading="lazy" alt=""><span>${(i.h||"").slice(6)}</span></div>`}
+const JOB="__JOB__";let E=null,F=[],sel=new Set(),ordre=[],dernier=null,cour=null,doubles=null,ouverts=new Set(),tire=null;
+const BACS={ensemble:"Vues d'ensemble",ecart:"Écartées"};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const n3=n=>String(n).padStart(3,"0"),pl=(n,m)=>`${n} ${m}${n>1?"s":""}`;
+const mini=id=>`/v/${JOB}/${id}.webp`;
+const fichesDe=o=>F.filter(f=>f.photo&&o.photos.includes(f.photo));
+const objetDe=id=>E.objets.find(o=>o.photos.includes(id));
+const titre=o=>{const f=fichesDe(o);return f.length?f.map(x=>x.titre).join(" + "):"Objet "+n3(o.num)};
+const sous=o=>{const f=fichesDe(o);return f.length?`Réf. ${f.map(x=>x.ref).join(" + ")} · objet ${n3(o.num)}`:(F.length?"Sans fiche":"")};
+const trouve=(o,q)=>!q||`${n3(o.num)} ${titre(o)} ${sous(o)}`.toLowerCase().includes(q.trim().toLowerCase());
+
+let minuterie;
+function dire(t,{annuler=false,erreur=false}={}){const b=$("#toast");b.hidden=false;b.classList.toggle("err",erreur);b.firstElementChild.textContent=t;b.lastElementChild.hidden=!annuler;
+  clearTimeout(minuterie);minuterie=setTimeout(()=>b.hidden=true,erreur?12000:6000)}
+async function api(chemin,corps){const r=await fetch(`/api/${JOB}/${chemin}`,corps?{method:"POST",body:JSON.stringify(corps)}:{});
+  const j=await r.json();if(!r.ok||j.erreur)throw new Error(j.erreur||"erreur "+r.status);return j}
+async function charger(){E=await api("etat");sel=new Set([...sel].filter(p=>E.infos[p]));rendre()}
+
+function tuile(id,o,k){const i=E.infos[id]||{},d=(E.details||{})[id]||{},pr=o&&id===o.principale;
+  return `<div class="t${pr?" pr":""}" draggable="true" data-id="${id}"><img src="${mini(id)}" loading="lazy" alt="">
+${o?`<button class="st${pr?" on":""}" title="${pr?"Photo principale":"Choisir comme principale"}">★</button>`:""}<button class="lo" title="Agrandir">⤢</button>${E.ecart.includes(id)?"":`<button class="ec" title="Écarter">✕</button>`}
+${o&&k<4&&(!F.length||fichesDe(o).length)?`<span class="pdf" title="Sort dans le catalogue si elle est dans l'album">PDF</span>`:""}<span>${d.d?"📝 ":""}${d.r?"🔎 ":""}${esc((i.h||"").slice(6))}</span></div>`}
 function rendre(){
-  ordre=[];let h="";const at=E.a_trier||[];
-  if(at.length){at.forEach(p=>ordre.push(p));h+=`<section class="bac" style="background:#fff4d6"><h2>À trier — nouvelles photos <small>${at.length} photo(s) · sélectionne puis Nouvel objet, Déplacer vers, ou Écarter</small></h2><div class="r">${at.map(p=>tuile(p,false)).join("")}</div></section>`}
-  E.objets.forEach((o,k)=>{o.photos.forEach(p=>ordre.push(p));
-    h+=`<section><h2>Objet ${String(o.num||k+1).padStart(3,"0")} <small>${o.photos.length} photo(s)</small></h2><div class="r">${o.photos.map(p=>tuile(p,p===o.principale)).join("")}</div></section>`});
-  for(const [c,t] of [["ensemble","Vues d'ensemble"],["ecart","Écartées"]]){E[c].forEach(p=>ordre.push(p));
-    h+=`<section class="bac"><h2>${t} <small>${E[c].length} photo(s)</small></h2><div class="r">${E[c].map(p=>tuile(p,false)).join("")}</div></section>`}
+  // repère : la première section visible garde sa place à l'écran après la mise à jour
+  const rep=$$("#liste section").find(s=>s.getBoundingClientRect().bottom>70),y=rep&&rep.getBoundingClientRect().top;
+  ordre=[];let h="";const neuf=E.a_trier||[];
+  const objets=doubles?E.objets.filter(o=>o.photos.some(p=>doubles.has(p))):E.objets;
+  if(neuf.length&&!doubles){ordre.push(...neuf);h+=`<section class="neuf" id="s-neuf"><h2>À trier <small>${pl(neuf.length,"photo")}</small></h2><div class="r">${neuf.map(p=>tuile(p)).join("")}</div></section>`}
+  for(const o of objets){ordre.push(...o.photos);
+    h+=`<section id="s-${o.num}" data-num="${o.num}"><h2>${esc(titre(o))} <small>${esc([sous(o),pl(o.photos.length,"photo")].filter(Boolean).join(" · "))}</small><button data-tout="${o.num}">Tout sélectionner</button></h2><div class="r">${o.photos.map((p,k)=>tuile(p,o,k)).join("")}</div></section>`}
+  if(!doubles)for(const [c,t] of Object.entries(BACS)){const on=ouverts.has(c);if(on)ordre.push(...E[c]);
+    h+=`<section class="bac" id="s-${c}" data-bac="${c}"><h2>${t} <small>${pl(E[c].length,"photo")}</small><button data-ouvre="${c}">${on?"Masquer":"Afficher"}</button></h2>${on?`<div class="r">${E[c].map(p=>tuile(p)).join("")}</div>`:""}</section>`}
   $("#liste").innerHTML=h;
-  const n=Object.keys(E.infos).length;
-  $("#resume").textContent=`${n} photos · ${E.objets.length} objets · ${E.ensemble.length} vues d'ensemble · ${E.ecart.length} écartées${(E.a_trier||[]).length?" · "+E.a_trier.length+" à trier":""}`;
-  $("#n").textContent=sel.size+" sélectionnée"+(sel.size>1?"s":"");
-}
-$("#liste").addEventListener("click",ev=>{const t=ev.target.closest(".t");if(!t)return;const id=t.dataset.id;
-  if(ev.shiftKey&&dernier){const a=ordre.indexOf(dernier),b=ordre.indexOf(id);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)sel.add(ordre[i])}
-  else{sel.has(id)?sel.delete(id):sel.add(id)}dernier=id;majSel()});
-$("#doublons").addEventListener("click",async()=>{const b=$("#doublons");b.disabled=true;msg("Recherche des doublons…");
-  try{const rep=await fetch(`/api/${JOB}/doublons/${$("#dbl-niv").value}`),r=await rep.json();if(!rep.ok)throw new Error(r.erreur);
-    sel=new Set(r.map(d=>d.photo));majSel();
-    msg(r.length?`${r.length} doublon(s) dans ${new Set(r.map(d=>d.objet)).size} objet(s) : vérifie, puis Écarter`:"Aucun doublon trouvé");
-    const t=r.length&&document.querySelector(`#liste .t[data-id="${r[0].photo}"]`);if(t)t.scrollIntoView({block:"center"})}
-  catch(e){msg("Recherche impossible : "+e.message)}finally{b.disabled=false}});
-function majSel(){document.querySelectorAll("#liste .t").forEach(t=>t.classList.toggle("sel",sel.has(t.dataset.id)));
-  $("#n").textContent=sel.size+" sélectionnée"+(sel.size>1?"s":"")}
-let cour=null;
-function ouvrir(id){cour=id;const dt=(E.details||{})[id]||{},o=E.objets.findIndex(x=>x.photos.includes(id));
-  $("#zoom img").src=`/p/${JOB}/${id}.jpg`;$("#fz-titre").textContent=(o>=0?"Objet "+String(E.objets[o].num||o+1).padStart(3,"0"):"Hors objet")+" · "+((E.infos[id]||{}).h||"");
-  $("#fz-leg").value=dt.d||"";$("#fz-rel").checked=!!dt.r;const fa=$("#fz-auto");fa.style.display=dt.a?"block":"none";fa.textContent=dt.a?"Lu automatiquement : "+dt.a:"";$("#zoom").classList.add("on");$("#fz-leg").focus()}
-function fermer(){$("#zoom").classList.remove("on");cour=null}
-async function sauver(){const leg=$("#fz-leg").value.trim(),rel=$("#fz-rel").checked;
-  const r=await (await fetch(`/api/${JOB}/photo/${cour}`,{method:"POST",body:JSON.stringify({legende:leg,releve:rel})})).json();
-  if(r.erreur){msg("Erreur : "+r.erreur);return false}E.details=E.details||{};E.details[cour]={...(E.details[cour]||{}),d:leg,r:rel};msg("Légende enregistrée");rendre();return true}
-function bouger(k){const i=ordre.indexOf(cour)+k;if(i>=0&&i<ordre.length)ouvrir(ordre[i])}
-$("#liste").addEventListener("dblclick",ev=>{const t=ev.target.closest(".t");if(t)ouvrir(t.dataset.id)});
-$("#fz-ok").onclick=sauver;$("#fz-fermer").onclick=fermer;
-$("#fz-prec").onclick=async()=>{await sauver()&&bouger(-1)};$("#fz-suiv").onclick=async()=>{await sauver()&&bouger(1)};
-$("#fz-leg").addEventListener("keydown",async ev=>{if(ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();await sauver()&&bouger(1)}});
-async function agir(type){
-  const photos=ordre.filter(p=>sel.has(p));const corps={type,photos};
-  if(type==="deplacer"){const v=+$("#vers").value;if(!E.objets.some(o=>o.num===v)){msg("Indique un n° d'objet existant");return}corps.vers=v}
-  if(type!=="annuler"&&!photos.length){msg("Sélectionne d'abord des photos");return}
-  if(type==="principale"&&E.objets.some(o=>o.photos.filter(p=>sel.has(p)).length>1)){msg("Une seule principale par objet : désélectionne les autres photos");return}
-  const r=await (await fetch(`/api/${JOB}/action`,{method:"POST",body:JSON.stringify(corps)})).json();
-  if(r.erreur){msg("Erreur : "+r.erreur);return}
-  sel.clear();msg("Enregistré");await charger()}
-document.querySelectorAll("footer [data-a]").forEach(b=>b.onclick=()=>agir(b.dataset.a));
-$("#aucun").onclick=()=>{sel.clear();majSel()};
+  if(rep){const s=document.getElementById(rep.id);if(s)scrollBy(0,s.getBoundingClientRect().top-y)}
+  $("#annuler").disabled=!E.annulable;
+  const ap=$("#appliquer");ap.classList.toggle("go",E.a_appliquer);ap.textContent=E.a_appliquer?"Appliquer dans Immich":"Immich à jour";
+  rendreMenu();majSel()}
+function ligne(o,attr){return `<button class="nl" ${attr}="${o.num}"><img src="${mini(o.principale)}" loading="lazy" alt=""><span class="tx"><b>${esc(titre(o))}</b><small>${esc(sous(o))}</small></span><span class="nb">${o.photos.length}</span></button>`}
+function rendreMenu(){const q=$("#q").value,neuf=(E.a_trier||[]).length,nav=$("nav"),y=nav.scrollTop;
+  const perdues=F.filter(f=>!f.photo||!objetDe(f.photo));
+  $("#menu").innerHTML=(perdues.length?`<div class="alerte">Fiche${perdues.length>1?"s":""} sans objet : ${perdues.map(f=>esc(f.ref+" "+f.titre)).join(", ")}. La photo qui les relie n'est plus dans un objet.</div>`:"")+
+    (neuf?`<button class="nl" data-va="neuf"><span class="tx"><b>À trier</b></span><span class="nb">${neuf}</span></button>`:"")+
+    `<div class="nl nv" data-nouveau>Glisser ici : nouvel objet</div>`+
+    Object.entries(BACS).map(([c,t])=>`<button class="nl" data-va="${c}" data-bac="${c}"><span class="tx"><b>${t}</b></span><span class="nb">${E[c].length}</span></button>`).join("")+
+    `<hr>`+(E.objets.filter(o=>trouve(o,q)).map(o=>ligne(o,"data-num")).join("")||`<small>Aucun objet ne correspond.</small>`);
+  nav.scrollTop=y;suivre()}
+function suivre(){const s=$$("#liste section").find(s=>s.getBoundingClientRect().bottom>120);
+  $$("#menu .nl[data-num]").forEach(b=>b.classList.toggle("ici",!!s&&b.dataset.num===s.dataset.num))}
+let trame;addEventListener("scroll",()=>{cancelAnimationFrame(trame);trame=requestAnimationFrame(suivre)},{passive:true});
+
+const touches=()=>E.objets.filter(o=>o.photos.some(p=>sel.has(p)));
+function majSel(){$$("#liste .t").forEach(t=>t.classList.toggle("sel",sel.has(t.dataset.id)));
+  const b=$("#barre"),t=touches();b.hidden=!sel.size&&!doubles;if(b.hidden)return;
+  const une=sel.size&&t.length&&t.every(o=>o.photos.filter(p=>sel.has(p)).length===1);
+  const niv=doubles?`<select id="niv" title="Sensibilité" aria-label="Sensibilité">${["strict","normal","large"].map(n=>`<option${n===doubles.niv?" selected":""}>${n}</option>`).join("")}</select>`:"";
+  b.innerHTML=`<span>${doubles?pl(sel.size,"doublon"):pl(sel.size,"photo")}</span>`+
+    (doubles?`${niv}<button data-a="ecart"${sel.size?"":" disabled"}>✕ Écarter la sélection</button>`:
+    `<button data-a="nouvel_objet">Nouvel objet</button><button data-a="choisir">Déplacer vers…</button>`+
+    (une?`<button data-a="principale">★ Principale</button>`:"")+
+    (t.length>1?`<button data-a="fusionner">Fusionner ${t.length} objets</button>`:"")+
+    `<button data-a="ensemble">Vue d'ensemble</button><button data-a="ecart">✕ Écarter</button>`)+
+    `<button class="nu" data-a="aucun">${doubles?"Quitter les doublons":"Désélectionner"}</button>`}
+
+const FAIT={nouvel_objet:"Nouvel objet créé",deplacer:"Déplacé",fusionner:"Objets fusionnés",principale:"Principale enregistrée",ensemble:"Placé dans les vues d'ensemble",ecart:"Écarté",annuler:"Dernière action annulée"};
+let file=Promise.resolve();
+// les actions passent une par une, dans l'ordre des clics
+function agir(type,photos,plus={}){return file=file.then(async()=>{
+  try{await api("action",{type,photos,...plus});photos.forEach(p=>sel.delete(p));if(type==="annuler")sel.clear();
+    if(doubles&&type!=="annuler"&&!sel.size)doubles=null;
+    await charger();dire(plus.message||FAIT[type],{annuler:type!=="annuler"});return true}
+  catch(e){dire("Non enregistré : "+e.message,{erreur:true});return false}})}
+function commande(a){const photos=ordre.filter(p=>sel.has(p));
+  if(a==="annuler"){if(E.annulable)agir("annuler",[]);return}
+  if(a==="aucun"){sel.clear();const d=doubles;doubles=null;d?rendre():majSel();return}
+  if(!photos.length)return dire("Sélectionne d'abord des photos");
+  if(a==="choisir")return choisir();
+  if(a==="fusionner"){const t=touches();if(t.length<2)return dire("Sélectionne des photos d'au moins deux objets");
+    const f=t.flatMap(fichesDe);if(f.length>1&&!confirm(`Ces objets ont ${f.length} fiches Airtable (réf. ${f.map(x=>x.ref).join(", ")}). Les fusionner quand même ?\nLes fiches ne sont pas modifiées.`))return}
+  if(a==="principale"&&(!touches().length||touches().some(o=>o.photos.filter(p=>sel.has(p)).length>1)))return dire("Sélectionne une seule photo par objet");
+  agir(a,photos)}
+
+function choisir(){$("#ch-q").value="";listeChoix();$("#choix").showModal();$("#ch-q").focus()}
+function listeChoix(){$("#ch-l").innerHTML=E.objets.filter(o=>trouve(o,$("#ch-q").value)).map(o=>ligne(o,"data-vers")).join("")||"Aucun objet ne correspond."}
+$("#ch-q").oninput=listeChoix;$("#ch-x").onclick=()=>$("#choix").close();
+$("#ch-q").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();const b=$$("#ch-l [data-vers]");if(b.length===1)b[0].click()}};
+$("#ch-l").onclick=ev=>{const b=ev.target.closest("[data-vers]");if(!b)return;$("#choix").close();vers(ordre.filter(p=>sel.has(p)),+b.dataset.vers)};
+const vers=(photos,num,avant)=>{const o=E.objets.find(x=>x.num===num),range=photos.every(p=>o.photos.includes(p));
+  if(range&&!avant)return;agir("deplacer",photos,{vers:num,avant,message:range?"Ordre enregistré":`${pl(photos.length,"photo")} → ${titre(o)}`})};
+
+async function chercherDoublons(niv){const b=$("#doublons");b.disabled=true;dire("Recherche des doublons…");
+  try{const r=await api("doublons/"+niv);sel=new Set(r.map(d=>d.photo));doubles=new Set(sel);doubles.niv=niv;rendre();scrollTo(0,0);
+    dire(r.length?"Seuls les objets concernés sont affichés. Vérifie la sélection, puis écarte.":"Aucun doublon à cette sensibilité")}
+  catch(e){dire("Recherche impossible : "+e.message,{erreur:true})}finally{b.disabled=false}}
+
+// clics
+$("#liste").onclick=ev=>{const c=ev.target.closest("button"),t=ev.target.closest(".t");
+  if(c&&c.dataset.tout){const o=E.objets.find(o=>o.num===+c.dataset.tout),tous=o.photos.every(p=>sel.has(p));o.photos.forEach(p=>tous?sel.delete(p):sel.add(p));return majSel()}
+  if(c&&c.dataset.ouvre){const k=c.dataset.ouvre;ouverts.has(k)?(ouverts.delete(k),E[k].forEach(p=>sel.delete(p))):ouverts.add(k);return rendre()}
+  if(!t)return;const id=t.dataset.id;
+  if(c){if(c.classList.contains("st"))c.classList.contains("on")||agir("principale",[id]);else if(c.classList.contains("ec"))agir("ecart",[id]);else ouvrir(id);return}
+  if(ev.shiftKey&&ordre.includes(dernier)){const a=ordre.indexOf(dernier),b=ordre.indexOf(id);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)sel.add(ordre[i])}
+  else sel.has(id)?sel.delete(id):sel.add(id);
+  dernier=id;majSel()};
+$("#liste").ondblclick=ev=>{const t=ev.target.closest(".t");if(t&&!ev.target.closest("button"))ouvrir(t.dataset.id)};
+$("#menu").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;const c=b.dataset.va;
+  if(doubles){doubles=null;sel.clear();rendre()}
+  if(c&&BACS[c]&&!ouverts.has(c)){ouverts.add(c);rendre()}
+  const s=document.getElementById("s-"+(c||b.dataset.num));if(s)s.scrollIntoView()};
+$("#barre").onclick=ev=>{const b=ev.target.closest("[data-a]");if(b)commande(b.dataset.a)};
+$("#barre").onchange=ev=>{if(ev.target.id==="niv")chercherDoublons(ev.target.value)};
+$("#q").oninput=rendreMenu;$("#annuler").onclick=()=>commande("annuler");$("#toast button").onclick=()=>commande("annuler");
+$("#doublons").onclick=()=>chercherDoublons("normal");
+$("#b-aide").onclick=()=>$("#aide").showModal();$("#aide-x").onclick=()=>$("#aide").close();
+const taille=v=>{document.documentElement.style.setProperty("--t",v+"px");$("#taille").value=v;try{localStorage.setItem("revue-taille",v)}catch{}};
+$("#taille").onchange=ev=>taille(ev.target.value);try{taille(localStorage.getItem("revue-taille")||150)}catch{taille(150)}
+
+// glisser-déposer
+const zone=ev=>{const z=ev.target.closest&&ev.target.closest("#menu [data-num],#menu [data-bac],[data-nouveau],#liste [data-num],#liste [data-bac]");
+  if(!z)return null;const t=z.closest("#liste")&&z.dataset.num&&ev.target.closest(".t");return {z,t}};
+const nettoie=()=>$$(".cible,.avant").forEach(x=>x.classList.remove("cible","avant"));
+document.addEventListener("dragstart",ev=>{const t=ev.target.closest&&ev.target.closest(".t");if(!t)return;const id=t.dataset.id;
+  tire=sel.has(id)?ordre.filter(p=>sel.has(p)):[id];ev.dataTransfer.effectAllowed="move";ev.dataTransfer.setData("text/plain",pl(tire.length,"photo"));
+  const im=t.querySelector("img");ev.dataTransfer.setDragImage(im,im.width/2,im.height/2)});
+document.addEventListener("dragover",ev=>{if(!tire)return;const c=zone(ev);nettoie();if(!c)return;ev.preventDefault();(c.t||c.z).classList.add(c.t?"avant":"cible")});
+document.addEventListener("drop",ev=>{if(!tire)return;const c=zone(ev),photos=tire;nettoie();tire=null;if(!c)return;ev.preventDefault();
+  if("nouveau" in c.z.dataset)agir("nouvel_objet",photos);
+  else if(c.z.dataset.bac)agir(c.z.dataset.bac,photos);
+  else if(!(c.t&&photos.length===1&&c.t.dataset.id===photos[0]))vers(photos,+c.z.dataset.num,c.t?c.t.dataset.id:undefined)});
+document.addEventListener("dragend",()=>{tire=null;nettoie()});
+
+// photo agrandie
+function ouvrir(id){cour=id;const d=(E.details||{})[id]||{},o=objetDe(id);
+  $("#zoom>img").src=`/p/${JOB}/${id}.jpg`;$("#fz-titre").textContent=(o?titre(o):"Hors objet")+" · "+((E.infos[id]||{}).h||"");
+  $("#fz-leg").value=d.d||"";$("#fz-rel").checked=!!d.r;$("#fz-auto").hidden=!d.a;$("#fz-auto").textContent="Lu automatiquement : "+(d.a||"");
+  $("#fz-star").disabled=!o||o.principale===id;$("#fz-star").textContent=o&&o.principale===id?"★ Est la principale":"★ Principale";$("#fz-ecart").disabled=E.ecart.includes(id);
+  $("#fz-prec").disabled=ordre.indexOf(id)<=0;$("#fz-suiv").disabled=ordre.indexOf(id)===ordre.length-1;
+  $("#zoom").hidden=false}
+async function sauver(){const leg=$("#fz-leg").value.trim(),rel=$("#fz-rel").checked,d=(E.details||{})[cour]||{};
+  if(leg===(d.d||"")&&rel===!!d.r)return true;
+  try{await api("photo/"+cour,{legende:leg,releve:rel})}catch(e){dire("Légende non enregistrée : "+e.message,{erreur:true});return false}
+  E.details=E.details||{};E.details[cour]={...d,d:leg,r:rel};rendre();dire("Légende enregistrée");return true}
+async function fermer(){if(await sauver()){$("#zoom").hidden=true;cour=null}}
+async function bouger(k){const v=ordre[ordre.indexOf(cour)+k];if(v&&await sauver())ouvrir(v)}
+$("#fz-fermer").onclick=fermer;$("#fz-prec").onclick=()=>bouger(-1);$("#fz-suiv").onclick=()=>bouger(1);
+$("#fz-star").onclick=async()=>{const id=cour;if(await sauver()&&await agir("principale",[id]))ouvrir(id)};
+$("#fz-ecart").onclick=async()=>{const id=cour,i=ordre.indexOf(id),v=ordre[i+1]||ordre[i-1];if(await sauver()&&await agir("ecart",[id]))ordre.includes(v)?ouvrir(v):($("#zoom").hidden=true,cour=null)};
+$("#zoom").onclick=ev=>{if(ev.target.id==="zoom")fermer()};
+
 $("#appliquer").onclick=async()=>{const k=E.objets.filter(o=>o.photos.length>1).length;
-  if(!confirm(`Ajouter les photos rangées à l'album et créer ${k} piles dans Immich (une par objet de 2 photos ou plus, principale en tête) ?\nRien n'est supprimé ni publié.`))return;
-  msg("Application en cours…");const r=await (await fetch(`/api/${JOB}/appliquer`,{method:"POST",body:"{}"})).json();
-  msg(r.erreur?("Erreur : "+r.erreur):`${r.piles} piles créées${r.erreurs.length?" · "+r.erreurs.length+" erreur(s)":""}`)};
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&cour){fermer();return}if(cour||ev.target.tagName==="INPUT"||ev.target.tagName==="SELECT"||ev.target.tagName==="TEXTAREA")return;
-  const k={n:"nouvel_objet",f:"fusionner",d:"deplacer",p:"principale",v:"ensemble",e:"ecart",r:"remettre",u:"annuler"}[ev.key.toLowerCase()];
-  if(ev.key==="Escape"){sel.clear();$("#zoom").classList.remove("on");rendre()}else if(k)agir(k)});
-charger();
+  if(!confirm(`Ajouter les photos rangées à l'album et mettre à jour les piles dans Immich (${k} objets de 2 photos ou plus, principale en tête) ?\nRien n'est supprimé ni publié.`))return;
+  const b=$("#appliquer");b.disabled=true;dire("Application en cours…");
+  try{const r=await api("appliquer",{});await charger();r.erreurs.length?dire(`${pl(r.piles,"pile")} mises à jour, ${pl(r.erreurs.length,"erreur")} : ${r.erreurs[0]}`,{erreur:true}):dire(r.piles?`Immich à jour : ${pl(r.piles,"pile")} modifiée${r.piles>1?"s":""}`:"Immich à jour")}
+  catch(e){dire("Échec : "+e.message,{erreur:true})}finally{b.disabled=false}};
+document.addEventListener("keydown",ev=>{if($("dialog[open]"))return;const champ=/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName);
+  if(cour){if(ev.key==="Escape")fermer();else if(!champ&&ev.key==="ArrowLeft")bouger(-1);else if(!champ&&ev.key==="ArrowRight")bouger(1);
+    else if(ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();bouger(1)}return}
+  if(champ||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  if(ev.key==="Escape")return commande("aucun");
+  const a={n:"nouvel_objet",f:"fusionner",d:"choisir",p:"principale",v:"ensemble",e:"ecart",u:"annuler"}[ev.key.toLowerCase()];
+  if(a){ev.preventDefault();commande(a)}});
+charger().then(()=>api("fiches").then(f=>{F=f;rendre()}).catch(e=>dire("Titres Airtable indisponibles : "+e.message)))
+  .catch(e=>{$("#liste").textContent="Chargement impossible : "+e.message});
 </script></body></html>

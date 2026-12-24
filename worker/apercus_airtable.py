@@ -40,6 +40,8 @@ def main():
             ids = photos_objet(f["notes"], etat, album)
             if not ids:
                 raise ValueError("aucune photo dans l'album")
+            if ids[0] not in {o["principale"] for o in etat["objets"]}:
+                raise ValueError("la photo principale choisie dans la revue n'est pas dans l'album")
             tampon = io.BytesIO()
             photo_propre(ids[0]).save(tampon, "JPEG", quality=85)
             if not a.essai:

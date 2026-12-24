@@ -44,7 +44,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Étapes suivantes
 
-1. Ben valide les prix (champ Prix, puis statut « Prêt »). Au 24/12 : 8 prix sur 39, aucun « Prêt ». Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
+1. Ben valide les prix (champ Prix, puis statut « Prêt »). Au 24/12 : 37 fiches « Prêt » avec un prix (1 784 €) : 8 prix fixés par Ben, 29 estimations qu'il a validées en bloc. Restent 009 (sans disque dur) et 027 (stratifié), à chiffrer par Ben. Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
 2. Lancer le brouillon du catalogue PDF sur paprika, contrôler les photos, puis produire la version finale (aucune publication sans l'accord de Ben).
 3. Export Facebook, une fois décidée la remise en ligne de catalogue.digiwen.com.
 4. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.

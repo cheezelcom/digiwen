@@ -16,7 +16,7 @@ h2{font-size:15px;margin:0 0 6px;display:flex;gap:10px;align-items:center}h2 sma
 .t b{position:absolute;top:6px;left:6px;background:var(--ok);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
 .t span{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 4px;border-radius:3px}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-footer button,footer input{min-height:38px;border-radius:8px;border:0;padding:0 12px;font:inherit;cursor:pointer}
+footer button,footer input,footer select{min-height:38px;border-radius:8px;border:0;padding:0 12px;font:inherit;cursor:pointer}
 footer input{width:70px}footer .sep{width:1px;height:28px;background:#456}
 #n{min-width:110px}#msg{color:#bfe3ee;margin-left:auto}
 button.go{background:var(--ok);color:#fff;font-weight:700}
@@ -45,6 +45,9 @@ button.go{background:var(--ok);color:#fff;font-weight:700}
 <span class="sep"></span>
 <button data-a="annuler" title="U">Annuler</button>
 <button id="aucun">Désélectionner</button>
+<span class="sep"></span>
+<select id="dbl-niv" title="Sensibilité de la recherche"><option value="strict">strict</option><option value="normal" selected>normal</option><option value="large">large</option></select>
+<button id="doublons" title="Sélectionne les prises presque identiques de chaque objet ; rien n'est écarté avant « Écarter »">Doublons</button>
 <span id="msg"></span>
 <button class="go" id="appliquer">Appliquer dans Immich</button>
 </footer>
@@ -79,6 +82,12 @@ function rendre(){
 $("#liste").addEventListener("click",ev=>{const t=ev.target.closest(".t");if(!t)return;const id=t.dataset.id;
   if(ev.shiftKey&&dernier){const a=ordre.indexOf(dernier),b=ordre.indexOf(id);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)sel.add(ordre[i])}
   else{sel.has(id)?sel.delete(id):sel.add(id)}dernier=id;majSel()});
+$("#doublons").addEventListener("click",async()=>{const b=$("#doublons");b.disabled=true;msg("Recherche des doublons…");
+  try{const rep=await fetch(`/api/${JOB}/doublons/${$("#dbl-niv").value}`),r=await rep.json();if(!rep.ok)throw new Error(r.erreur);
+    sel=new Set(r.map(d=>d.photo));majSel();
+    msg(r.length?`${r.length} doublon(s) dans ${new Set(r.map(d=>d.objet)).size} objet(s) : vérifie, puis Écarter`:"Aucun doublon trouvé");
+    const t=r.length&&document.querySelector(`#liste .t[data-id="${r[0].photo}"]`);if(t)t.scrollIntoView({block:"center"})}
+  catch(e){msg("Recherche impossible : "+e.message)}finally{b.disabled=false}});
 function majSel(){document.querySelectorAll("#liste .t").forEach(t=>t.classList.toggle("sel",sel.has(t.dataset.id)));
   $("#n").textContent=sel.size+" sélectionnée"+(sel.size>1?"s":"")}
 let cour=null;
@@ -107,7 +116,7 @@ $("#appliquer").onclick=async()=>{const k=E.objets.filter(o=>o.photos.length>1).
   if(!confirm(`Ajouter les photos rangées à l'album et créer ${k} piles dans Immich (une par objet de 2 photos ou plus, principale en tête) ?\nRien n'est supprimé ni publié.`))return;
   msg("Application en cours…");const r=await (await fetch(`/api/${JOB}/appliquer`,{method:"POST",body:"{}"})).json();
   msg(r.erreur?("Erreur : "+r.erreur):`${r.piles} piles créées${r.erreurs.length?" · "+r.erreurs.length+" erreur(s)":""}`)};
-document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&cour){fermer();return}if(cour||ev.target.tagName==="INPUT"||ev.target.tagName==="TEXTAREA")return;
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&cour){fermer();return}if(cour||ev.target.tagName==="INPUT"||ev.target.tagName==="SELECT"||ev.target.tagName==="TEXTAREA")return;
   const k={n:"nouvel_objet",f:"fusionner",d:"deplacer",p:"principale",v:"ensemble",e:"ecart",r:"remettre",u:"annuler"}[ev.key.toLowerCase()];
   if(ev.key==="Escape"){sel.clear();$("#zoom").classList.remove("on");rendre()}else if(k)agir(k)});
 charger();

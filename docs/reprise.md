@@ -29,8 +29,9 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 ## Repères techniques
 
 - Airtable : base `appuWEU2yLJFHtYC9`, table Articles `tblS5OMK2l98Stgv8`, lot `recFlWn57LQcSbyRl`.
-- Validation des prix : interface Airtable « Digiwen — Validation » (page `pagTX00US1leWDCCn`, fiche par fiche) et vue grille « Validation des prix » (`viwuVuESs55dBHRG8`). Le champ « Aperçu » est vide pour les 39 fiches : à remplir sur paprika avec `worker/apercus_airtable.py` (accord de Ben du 24/12, testé avec de faux services, pas encore lancé). Le jeton Airtable doit avoir `data.records:read` et `data.records:write`.
+- Validation des prix : interface Airtable « Digiwen — Validation » (page `pagjb2ia0nSyVn4Iu`, fiche par fiche) et vue grille « Validation des prix » (`viwuVuESs55dBHRG8`). Le champ « Aperçu » contient la photo principale des 39 objets depuis le 24/12 (`worker/apercus_airtable.py`, relançable : ignore les fiches déjà illustrées ; pour changer une photo, vider « Aperçu » puis relancer). Le champ « Commentaires » (`fldlm2EjzuLROTd1R`) est réservé à Ben : le lire avant de corriger une fiche, ne jamais l’écraser ni le reprendre dans les sorties.
 - Outil de revue : http://10.0.0.1:8790/job/SAM-STMARTIN-01/ (service systemd `digiwen-revue`).
+- Doublons : bouton « Doublons » de l'outil de revue (`worker/doublons.py`, trois sensibilités). Il sélectionne les prises presque identiques d'un même objet ; Ben vérifie puis clique « Écarter ». Principales et photos légendées ou « relevé » jamais proposées. Seuils réglés sur des photos d'exemple, à ajuster sur le lot réel. Une photo écartée ne sort plus dans le PDF.
 - Données : `/srv/data/digiwen/capture/digiwen/jobs/SAM-STMARTIN-01/` (`revue/etat.json`, `legendes.json`, `identification/`, `prix/`).
 - Clone git sur paprika : `/workspace/projects/digiwen` (depuis le 23/12 ; ancienne copie gardée dans `digiwen.old-20261223`). On y développe, teste et pousse.
 - catalogue.digiwen.com est **hors ligne** depuis l'incident CPL. Avant toute republication : publier uniquement les photos de l'album, passer un filtre de contenu sensible, et obtenir la validation explicite de Ben.
@@ -44,7 +45,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Étapes suivantes
 
-1. Ben valide les prix (champ Prix, puis statut « Prêt »). Au 24/12 : 0 sur 39.
+1. Ben valide les prix (champ Prix, puis statut « Prêt »). Fait le 24/12 : les 39 fiches sont « Prêt » avec un prix validé (1 819 €). Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
 2. Lancer le brouillon du catalogue PDF sur paprika, contrôler les photos, puis produire la version finale (aucune publication sans l'accord de Ben).
 3. Export Facebook, une fois décidée la remise en ligne de catalogue.digiwen.com.
 4. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.

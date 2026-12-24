@@ -6,12 +6,13 @@
 - actions : sélection au clic (Maj+clic = plage), nouvel objet, déplacer vers, fusionner, principale,
   vue d'ensemble, écarter, remettre
 - « Doublons » : sélectionne les prises presque identiques d'un même objet (voir doublons.py) ; Ben vérifie puis écarte
+- « Catalogue PDF » : régénère le brouillon interne (exporters/catalogue_pdf) et l'ouvre
 - « Appliquer dans Immich » : crée une pile par objet (photo principale en tête). Rien d'autre n'est modifié,
   rien n'est publié.
 
 Service : python3 worker/revue_app.py --bind 10.0.0.1 --port 8790   (VPN uniquement)
 """
-import argparse, copy, io, json, re, threading, urllib.request
+import argparse, copy, io, json, re, subprocess, sys, threading, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -22,7 +23,8 @@ import doublons
 IMMICH = "http://10.0.0.1:2283/api"
 KEY = Path("/srv/paprika/private/immich/.api-key").read_text().strip()
 JOBS = Path("/srv/data/digiwen/capture/digiwen/jobs")
-VERROU = threading.Lock()
+VERROU, VERROU_PDF = threading.Lock(), threading.Lock()
+EXPORT_PDF = Path(__file__).resolve().parents[1] / "exporters" / "catalogue_pdf" / "exporter.py"
 
 
 def immich(path, body=None, methode=None, raw=False):
@@ -220,6 +222,17 @@ def apercu(job, pid):
     return f.read_bytes()
 
 
+def catalogue_pdf(job):
+    """Régénère le brouillon du catalogue avec l'état actuel de la revue et d'Airtable, et rend le fichier."""
+    if not (dossier(job) / "revue" / "etat.json").exists():
+        raise ValueError("job inconnu")
+    with VERROU_PDF:
+        r = subprocess.run([sys.executable, str(EXPORT_PDF), "--job", job], capture_output=True, text=True, timeout=300)
+        if r.returncode:
+            raise RuntimeError((r.stderr.strip().splitlines() or ["échec de l'export"])[-1])
+        return Path(r.stdout.strip().splitlines()[-1].split(" · ", 1)[1]).read_bytes()
+
+
 PAGE = (Path(__file__).with_name("revue_app.html")).read_text
 
 
@@ -230,7 +243,7 @@ class H(BaseHTTPRequestHandler):
     def envoyer(self, code, corps, type_="application/json"):
         b = corps if isinstance(corps, bytes) else (json.dumps(corps, ensure_ascii=False) if type_ == "application/json" else corps).encode()
         self.send_response(code)
-        self.send_header("Content-Type", type_ + ("; charset=utf-8" if not type_.startswith("image") else ""))
+        self.send_header("Content-Type", type_ + ("; charset=utf-8" if not type_.startswith(("image", "application/pdf")) else ""))
         self.send_header("Cache-Control", "max-age=86400" if type_.startswith("image") else "no-store")
         self.end_headers()
         self.wfile.write(b)
@@ -250,6 +263,9 @@ class H(BaseHTTPRequestHandler):
                 except Exception:  # noqa: BLE001
                     e["details"] = {}
                 return self.envoyer(200, e)
+            m = re.fullmatch(r"/job/([A-Z0-9-]+)/catalogue\.pdf", self.path)
+            if m:
+                return self.envoyer(200, catalogue_pdf(m.group(1)), "application/pdf")
             m = re.fullmatch(r"/v/([A-Z0-9-]+)/([0-9a-f-]{36})\.webp", self.path)
             if m:
                 f = dossier(m.group(1)) / "revue" / "v" / f"{m.group(2)}.webp"

@@ -3,8 +3,9 @@
 
 - part de jobs/<job>/propositions.json (sortie de regrouper.py) ; l'état de la revue est enregistré à chaque action
   dans jobs/<job>/revue/etat.json (historique pour « Annuler »)
-- actions : sélection au clic (Maj+clic = plage), nouvel objet, déplacer vers, fusionner, principale,
-  vue d'ensemble, écarter, remettre
+- actions : glisser-déposer (vers un objet, ou à une place précise dans un objet), boutons ★ et ✕ sur chaque photo,
+  sélection au clic (Maj+clic = plage) puis nouvel objet, déplacer vers, fusionner, vue d'ensemble, écarter
+- la principale est toujours la première photo de l'objet ; les fiches Airtable (réf., titre) sont affichées en lecture seule
 - « Doublons » : sélectionne les prises presque identiques d'un même objet (voir doublons.py) ; Ben vérifie puis écarte
 - « Catalogue PDF » : régénère le brouillon interne (exporters/catalogue_pdf) et l'ouvre
 - « Appliquer dans Immich » : crée une pile par objet (photo principale en tête). Rien d'autre n'est modifié,
@@ -19,6 +20,7 @@ from pathlib import Path
 from PIL import Image
 
 import doublons
+import fiches_lot
 
 IMMICH = "http://10.0.0.1:2283/api"
 KEY = Path("/srv/paprika/private/immich/.api-key").read_text().strip()
@@ -54,7 +56,9 @@ def numeroter(etat):
 def lire_etat(job):
     f = dossier(job) / "revue" / "etat.json"
     if f.exists():
-        return numeroter(json.loads(f.read_text()))
+        etat = json.loads(f.read_text())
+        nettoyer(etat)
+        return numeroter(etat)
     props = json.loads((dossier(job) / "propositions.json").read_text())
     infos = {p["id"]: {"h": p["heure"], "f": p["fichier"]} for o in props["objets"] for p in o["photos"]}
     objets = [{"photos": [p["id"] for p in o["photos"]], "principale": o["photos"][0]["id"]} for o in props["objets"]]
@@ -72,6 +76,8 @@ def ecrire_etat(job, etat):
 def retirer(etat, ids):
     ids = set(ids)
     for o in etat["objets"]:
+        if ids.isdisjoint(o["photos"]):
+            continue
         o["photos"] = [p for p in o["photos"] if p not in ids]
         if o["principale"] in ids or o["principale"] not in o["photos"]:
             o["principale"] = o["photos"][0] if o["photos"] else None
@@ -82,6 +88,12 @@ def retirer(etat, ids):
 
 def nettoyer(etat):
     etat["objets"] = [o for o in etat["objets"] if o["photos"]]
+    for o in etat["objets"]:  # la principale reste en tête : l'ordre affiché est celui du catalogue
+        if o["principale"] not in o["photos"]:
+            o["principale"] = o["photos"][0]
+        if o["photos"][0] != o["principale"]:
+            o["photos"].remove(o["principale"])
+            o["photos"].insert(0, o["principale"])
 
 
 def agir(etat, a):
@@ -93,19 +105,26 @@ def agir(etat, a):
             prec["historique"] = etat["historique"]
             return prec
         return etat
+    if not sel:
+        return etat
     instant = {k: copy.deepcopy(v) for k, v in etat.items() if k != "historique"}
     etat["historique"] = (etat["historique"] + [instant])[-50:]
-    if not sel and t not in ("fusionner_objets",):
-        return etat
     if t == "nouvel_objet":
         pos = min((i for i, o in enumerate(etat["objets"]) if set(o["photos"]) & set(sel)), default=len(etat["objets"]) - 1)
         retirer(etat, sel)
         etat["objets"].insert(pos + 1, {"photos": sel, "principale": sel[0]})
     elif t == "deplacer":
-        cible = next(o for o in etat["objets"] if o["num"] == int(a["vers"]))
+        cible = next((o for o in etat["objets"] if o["num"] == int(a["vers"])), None)
+        if not cible:
+            raise ValueError("cet objet n'existe plus : recharge la page")
+        principale, avant = cible["principale"], a.get("avant")
+        if avant in sel:  # déposé sur une photo déplacée : on vise la suivante qui reste en place
+            suite = cible["photos"][cible["photos"].index(avant):] if avant in cible["photos"] else []
+            avant = next((p for p in suite if p not in sel), None)
         retirer(etat, sel)
-        cible["photos"] += sel
-        cible["principale"] = cible["principale"] or sel[0]
+        i = cible["photos"].index(avant) if avant in cible["photos"] else len(cible["photos"])
+        cible["photos"][i:i] = sel
+        cible["principale"] = principale  # ranger ou ajouter des photos ne change pas la principale
     elif t == "fusionner":
         touches = [o for o in etat["objets"] if set(o["photos"]) & set(sel)]
         if touches:
@@ -223,6 +242,25 @@ def apercu(job, pid):
     return f.read_bytes()
 
 
+def fiches(job):
+    """Réf., titre et statut des fiches Airtable, avec la photo qui les relie à leur objet (lien Immich des notes)."""
+    try:
+        lues = fiches_lot.lire_fiches(job)
+    except SystemExit as e:  # clé Airtable absente
+        raise RuntimeError(str(e)) from None
+    liens = [(f, re.search(r"/photos/([0-9a-f-]{36})", f["notes"] or "")) for f in lues]
+    return [{"ref": f["sku"][len(job) + 1:], "titre": f["titre"] or "", "statut": f["statut"] or "",
+             "photo": m.group(1) if m else None} for f, m in liens]
+
+
+def a_appliquer(job):
+    """Vrai si la revue a changé depuis le dernier « Appliquer dans Immich » (ou s'il a eu des erreurs)."""
+    etat, fait = dossier(job) / "revue" / "etat.json", dossier(job) / "revue" / "applique.json"
+    if not etat.exists():
+        return False
+    return not fait.exists() or etat.stat().st_mtime > fait.stat().st_mtime or bool(json.loads(fait.read_text()).get("erreurs"))
+
+
 def catalogue_pdf(job):
     """Régénère le brouillon du catalogue avec l'état actuel de la revue et d'Airtable, et rend le fichier."""
     if not (dossier(job) / "revue" / "etat.json").exists():
@@ -258,12 +296,15 @@ class H(BaseHTTPRequestHandler):
             if m:
                 with VERROU:
                     e = lire_etat(m.group(1))
-                e = {k: v for k, v in e.items() if k != "historique"} | {"annulable": bool(e["historique"])}
+                e = {k: v for k, v in e.items() if k != "historique"} | {"annulable": bool(e["historique"]), "a_appliquer": a_appliquer(m.group(1))}
                 try:
                     e["details"] = details(m.group(1))
                 except Exception:  # noqa: BLE001
                     e["details"] = {}
                 return self.envoyer(200, e)
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/fiches", self.path)
+            if m:
+                return self.envoyer(200, fiches(m.group(1)))
             m = re.fullmatch(r"/job/([A-Z0-9-]+)/catalogue\.pdf", self.path)
             if m:
                 return self.envoyer(200, catalogue_pdf(m.group(1)), "application/pdf")

@@ -9,3 +9,11 @@ python3 worker/publier_lot.py --album <id-album> --lot SAM-STMARTIN-01 --archive
 Déploiement (provisoire) : l'archive `build/catalogue_*.zip` est envoyée sur `catalogue.digiwen.com` via l'API Hostinger (`deployStaticWebsite`, depuis l'iMac).
 
 À venir : création des fiches Airtable depuis le manifest (aujourd'hui faite via le connecteur), lecture des étiquettes.
+
+## apercus_airtable.py — photos dans Airtable
+Ajoute la photo principale de chaque objet dans le champ « Aperçu ». Relançable : les fiches déjà illustrées sont ignorées.
+
+```
+python3 worker/apercus_airtable.py --job SAM-STMARTIN-01 --essai   # sans rien envoyer
+python3 worker/apercus_airtable.py --job SAM-STMARTIN-01
+```

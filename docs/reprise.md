@@ -1,4 +1,4 @@
-# Reprise — état au 23/12/2026
+# Reprise — état au 24/12/2026
 
 Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
@@ -18,6 +18,14 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - Champs Airtable créés : **Prix estimé** (`flddHd0DhoHQjA0IP`) et **Estimation prix** (`flddsrSCQVIwj6qvM`). Ils sont **remplis** pour les 39 objets (reportés le 23/12).
 - Le champ **Prix** (`fld5bLMXJ20FrNE8c`) reste réservé à Ben : il valide les prix en le remplissant.
 
+## Sorties : catalogue PDF (24/12)
+
+- Script : `exporters/catalogue_pdf/exporter.py` (Pillow + reportlab). Écrit dans `jobs/<JOB>/exports/`, ne publie rien.
+- Brouillon par défaut (usage interne, prix estimés signalés). `--final` ne prend que les fiches « Prêt » avec un **Prix**, et exige `--photos-verifiees` (contrôle humain des photos dans le brouillon, en attendant le filtre sensible).
+- Seules les photos de l'album sortent. Le SKU contient le propriétaire et le lieu : les sorties affichent « Réf. 007 ».
+- Testé avec les 39 fiches réelles et un **faux Immich** ; reste à lancer sur paprika avec les vraies photos.
+- Export Facebook (flux Meta) non commencé : il exige des URL publiques de page et d'image, donc la remise en ligne de catalogue.digiwen.com. Le SKU ne doit pas y servir d'`id` tel quel.
+
 ## Repères techniques
 
 - Airtable : base `appuWEU2yLJFHtYC9`, table Articles `tblS5OMK2l98Stgv8`, lot `recFlWn57LQcSbyRl`.
@@ -35,6 +43,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Étapes suivantes
 
-1. Ben valide les prix (champ Prix).
-2. Sorties : catalogue PDF et/ou export Facebook Marketplace (aucune publication sans l'accord de Ben).
-3. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.
+1. Ben valide les prix (champ Prix, puis statut « Prêt »). Au 24/12 : 0 sur 39.
+2. Lancer le brouillon du catalogue PDF sur paprika, contrôler les photos, puis produire la version finale (aucune publication sans l'accord de Ben).
+3. Export Facebook, une fois décidée la remise en ligne de catalogue.digiwen.com.
+4. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.

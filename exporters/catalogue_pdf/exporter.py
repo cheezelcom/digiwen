@@ -13,11 +13,10 @@ Lecture seule côté Airtable et Immich. Dépendances : Pillow, reportlab.
 
 Usage : python3 exporters/catalogue_pdf/exporter.py --job SAM-STMARTIN-01 [--final --photos-verifiees]
 """
-import argparse, io, json, os, re, sys, time, urllib.parse, urllib.request
+import argparse, io, re, sys, time
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from PIL import Image, ImageOps
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
@@ -26,13 +25,9 @@ from reportlab.platypus import Image as ImagePdf
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "worker"))
-from publier_lot import album_assets, api  # noqa: E402
+from fiches_lot import JOBS, lire_etat, lire_fiches, photo_propre, photos_objet  # noqa: E402
+from publier_lot import album_assets  # noqa: E402
 
-JOBS = Path(os.environ.get("DIGIWEN_JOBS", "/srv/data/digiwen/capture/digiwen/jobs"))
-BASE, TABLE = "appuWEU2yLJFHtYC9", "tblS5OMK2l98Stgv8"
-CHAMPS = {"titre": "fldOKjUg4gmW373au", "sku": "fldtPsfpB3ji7xx50", "statut": "fldbHKIGnk6t1vYiZ",
-          "prix": "fld5bLMXJ20FrNE8c", "estime": "flddHd0DhoHQjA0IP", "description": "fldE0BepkU4yIATzb",
-          "notes": "fldh0n5SfgE3LvvZL"}
 # Lignes « Libellé : valeur » de la description reprises dans le PDF ; les autres (numéro de série…) sont omises.
 LIBELLES = {"Dimensions": "Dimensions", "Matiere": "Matière", "Epoque": "Époque", "Modele": "Modèle",
             "Reference": "Référence", "Etat visible": "État"}
@@ -48,37 +43,6 @@ def style(nom, taille, couleur=ENCRE, gras=False, **k):
 
 REF, TITRE = style("ref", 8, GRIS), style("titre", 11.5, gras=True, spaceAfter=2)
 PRIX, TEXTE = style("prix", 12, ACCENT, gras=True, spaceAfter=3), style("texte", 8.5, spaceAfter=3)
-
-
-def lire_airtable(lot):
-    cle = os.environ.get("AIRTABLE_API_KEY")
-    if not cle:
-        sys.exit("AIRTABLE_API_KEY absent : ajouter le jeton dans l'environnement, ou passer --articles <export.json>.")
-    fiches, offset = [], None
-    while True:
-        params = {"returnFieldsByFieldId": "true", "pageSize": 100, "filterByFormula": f"FIND('{lot}-', {{SKU}}) = 1"}
-        if offset:
-            params["offset"] = offset
-        req = urllib.request.Request(f"https://api.airtable.com/v0/{BASE}/{TABLE}?{urllib.parse.urlencode(params)}",
-                                     headers={"Authorization": f"Bearer {cle}"})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            res = json.load(r)
-        fiches += [x["fields"] for x in res["records"]]
-        offset = res.get("offset")
-        if not offset:
-            return fiches
-
-
-def lire_export(chemin):
-    """Export JSON du connecteur Airtable (list_records_for_table)."""
-    return [x.get("cellValuesByFieldId") or x["fields"] for x in json.loads(Path(chemin).read_text())["records"]]
-
-
-def fiche(champs):
-    f = {k: champs.get(v) for k, v in CHAMPS.items()}
-    if isinstance(f["statut"], dict):
-        f["statut"] = f["statut"]["name"]
-    return f
 
 
 def sans_renvoi_photo(texte):
@@ -102,25 +66,13 @@ def textes(description):
     return sans_renvoi_photo(intro), details
 
 
-def photos_objet(notes, etat, album):
-    """Photos de l'objet : principale en tête, limitées à l'album du lot. L'objet est retrouvé par le lien Immich des notes."""
-    m = re.search(r"/photos/([0-9a-f-]{36})", notes or "")
-    objet = next((o for o in etat["objets"] if m and m.group(1) in o["photos"]), None)
-    if not objet:
-        return []
-    ids = [objet["principale"]] + [p for p in objet["photos"] if p != objet["principale"]]
-    return [p for p in ids if p in album]
-
-
 def image_pdf(pid, largeur, hauteur):
-    img = ImageOps.exif_transpose(Image.open(io.BytesIO(api(f"/assets/{pid}/thumbnail?size=preview", raw=True)))).convert("RGB")
+    img = photo_propre(pid)
     ech = min(largeur / img.width, hauteur / img.height)
     l, h = img.width * ech, img.height * ech
     img.thumbnail((int(l / 72 * 200), int(h / 72 * 200)))  # 200 ppp
-    propre = Image.new("RGB", img.size)  # image neuve : aucune métadonnée reprise
-    propre.paste(img)
     tampon = io.BytesIO()
-    propre.save(tampon, "JPEG", quality=82)
+    img.save(tampon, "JPEG", quality=82)
     tampon.seek(0)
     return ImagePdf(tampon, l, h)
 
@@ -183,14 +135,13 @@ def main():
     if a.final and not a.photos_verifiees:
         sys.exit("--final exige --photos-verifiees : contrôler d'abord les photos dans le brouillon.")
 
-    fiches = [fiche(c) for c in (lire_export(a.articles) if a.articles else lire_airtable(a.job))]
-    fiches = sorted((f for f in fiches if (f["sku"] or "").startswith(a.job + "-")), key=lambda f: f["sku"])
+    fiches = lire_fiches(a.job, a.articles)
     if a.final:
         fiches = [f for f in fiches if f["statut"] == "Prêt" and f["prix"] is not None]
     if not fiches:
         sys.exit("Aucune fiche à exporter" + (" : il faut le statut « Prêt » et un « Prix »." if a.final else "."))
 
-    etat = json.loads((JOBS / a.job / "revue" / "etat.json").read_text())
+    etat = lire_etat(a.job)
     album = {x["id"] for x in album_assets(etat["album"])}
     photos = {f["sku"]: photos_objet(f["notes"], etat, album) for f in fiches}
     if sans := [f["sku"] for f in fiches if not photos[f["sku"]]]:

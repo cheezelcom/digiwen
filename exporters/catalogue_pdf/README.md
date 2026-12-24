@@ -4,7 +4,7 @@ Catalogue PDF d'un lot (fiches Airtable + photos de l'album Immich). Ne publie r
 
 ```bash
 pip install pillow reportlab
-export AIRTABLE_API_KEY=…   # ou --articles <export.json>
+# jeton lu dans AIRTABLE_API_KEY ou .env.master ; sinon --articles <export.json>
 
 # Brouillon interne : toutes les fiches, prix estimés signalés
 python3 exporters/catalogue_pdf/exporter.py --job SAM-STMARTIN-01

@@ -29,7 +29,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 ## Repères techniques
 
 - Airtable : base `appuWEU2yLJFHtYC9`, table Articles `tblS5OMK2l98Stgv8`, lot `recFlWn57LQcSbyRl`.
-- Validation des prix : interface Airtable « Digiwen — Validation » (page `pagTX00US1leWDCCn`, fiche par fiche) et vue grille « Validation des prix » (`viwuVuESs55dBHRG8`). Le champ « Aperçu » est vide pour les 39 fiches : photos à y ajouter depuis paprika.
+- Validation des prix : interface Airtable « Digiwen — Validation » (page `pagTX00US1leWDCCn`, fiche par fiche) et vue grille « Validation des prix » (`viwuVuESs55dBHRG8`). Le champ « Aperçu » est vide pour les 39 fiches : à remplir sur paprika avec `worker/apercus_airtable.py` (accord de Ben du 24/12, testé avec de faux services, pas encore lancé). Le jeton Airtable doit avoir `data.records:read` et `data.records:write`.
 - Outil de revue : http://10.0.0.1:8790/job/SAM-STMARTIN-01/ (service systemd `digiwen-revue`).
 - Données : `/srv/data/digiwen/capture/digiwen/jobs/SAM-STMARTIN-01/` (`revue/etat.json`, `legendes.json`, `identification/`, `prix/`).
 - Clone git sur paprika : `/workspace/projects/digiwen` (depuis le 23/12 ; ancienne copie gardée dans `digiwen.old-20261223`). On y développe, teste et pousse.

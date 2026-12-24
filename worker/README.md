@@ -11,7 +11,7 @@ Déploiement (provisoire) : l'archive `build/catalogue_*.zip` est envoyée sur `
 À venir : création des fiches Airtable depuis le manifest (aujourd'hui faite via le connecteur), lecture des étiquettes.
 
 ## apercus_airtable.py — photos dans Airtable
-Ajoute la photo principale de chaque objet dans le champ « Aperçu ». Relançable : les fiches déjà illustrées sont ignorées.
+Ajoute la photo principale de chaque objet dans le champ « Aperçu ». Relançable : les fiches déjà illustrées sont ignorées, sauf avec `--maj`, qui remplace celles dont la principale a changé.
 
 ```
 python3 worker/apercus_airtable.py --job SAM-STMARTIN-01 --essai   # sans rien envoyer

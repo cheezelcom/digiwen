@@ -85,7 +85,8 @@ def bloc(f, ids, brouillon):
         prix = f"Estimation : {f['estime']:g} € (non validée)"
     else:
         prix = "Prix à définir"
-    droite = [Paragraph(f"Réf. {f['sku'][-3:]}" + (f" · {escape(f['statut'] or '')}" if brouillon else ""), REF),
+    droite = [Paragraph(f"Réf. {f['sku'][-3:]}" + (f" · {escape(f['statut'] or '')}" if brouillon else "")
+                        + (" · <b>principale hors de l'album, remplacée</b>" if f["alerte"] else ""), REF),
               Paragraph(escape(f["titre"] or "Sans titre"), TITRE), Paragraph(prix, PRIX), Paragraph(escape(intro), TEXTE)]
     droite += [Paragraph(f"<b>{k} :</b> {escape(v)}", TEXTE) for k, v in details]
     gauche = [Paragraph("Photo indisponible", REF)]
@@ -144,6 +145,11 @@ def main():
     etat = lire_etat(a.job)
     album = {x["id"] for x in album_assets(etat["album"])}
     photos = {f["sku"]: photos_objet(f["notes"], etat, album) for f in fiches}
+    principales = {o["principale"] for o in etat["objets"]}
+    for f in fiches:
+        f["alerte"] = bool(photos[f["sku"]]) and photos[f["sku"]][0] not in principales
+    if a.final and (autres := [f["sku"] for f in fiches if f["alerte"]]):
+        sys.exit("Version finale annulée : photo principale hors de l'album pour " + ", ".join(autres))
     if sans := [f["sku"] for f in fiches if not photos[f["sku"]]]:
         print("Sans photo dans l'album :", ", ".join(sans), file=sys.stderr)
         if a.final:

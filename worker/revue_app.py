@@ -5,14 +5,19 @@
   dans jobs/<job>/revue/etat.json (historique pour « Annuler »)
 - actions : sélection au clic (Maj+clic = plage), nouvel objet, déplacer vers, fusionner, principale,
   vue d'ensemble, écarter, remettre
+- « Doublons » : sélectionne les prises presque identiques d'un même objet (voir doublons.py) ; Ben vérifie puis écarte
 - « Appliquer dans Immich » : crée une pile par objet (photo principale en tête). Rien d'autre n'est modifié,
   rien n'est publié.
 
 Service : python3 worker/revue_app.py --bind 10.0.0.1 --port 8790   (VPN uniquement)
 """
-import argparse, copy, json, re, threading, urllib.request
+import argparse, copy, io, json, re, threading, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+from PIL import Image
+
+import doublons
 
 IMMICH = "http://10.0.0.1:2283/api"
 KEY = Path("/srv/paprika/private/immich/.api-key").read_text().strip()
@@ -206,6 +211,15 @@ def enregistrer_photo(job, pid, legende, releve):
         pass
 
 
+def apercu(job, pid):
+    d = dossier(job) / "revue" / "p"
+    d.mkdir(exist_ok=True)
+    f = d / f"{pid}.jpg"
+    if not f.exists():
+        f.write_bytes(immich(f"/assets/{pid}/thumbnail?size=preview", raw=True))
+    return f.read_bytes()
+
+
 PAGE = (Path(__file__).with_name("revue_app.html")).read_text
 
 
@@ -244,12 +258,15 @@ class H(BaseHTTPRequestHandler):
                 return self.envoyer(200, f.read_bytes(), "image/webp")
             m = re.fullmatch(r"/p/([A-Z0-9-]+)/([0-9a-f-]{36})\.jpg", self.path)
             if m:
-                d = dossier(m.group(1)) / "revue" / "p"
-                d.mkdir(exist_ok=True)
-                f = d / f"{m.group(2)}.jpg"
-                if not f.exists():
-                    f.write_bytes(immich(f"/assets/{m.group(2)}/thumbnail?size=preview", raw=True))
-                return self.envoyer(200, f.read_bytes(), "image/jpeg")
+                return self.envoyer(200, apercu(*m.groups()), "image/jpeg")
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/doublons/(strict|normal|large)", self.path)
+            if m:
+                job = m.group(1)
+                with VERROU:
+                    e = lire_etat(job)
+                return self.envoyer(200, doublons.chercher(e["objets"], details(job),
+                                                           lambda pid: Image.open(io.BytesIO(apercu(job, pid))),
+                                                           doublons.SEUILS[m.group(2)]))
             if self.path in ("/", ""):
                 jobs = sorted(p.name for p in JOBS.iterdir() if (p / "propositions.json").exists())
                 liens = "".join(f'<li><a href="/job/{j}/">{j}</a></li>' for j in jobs)

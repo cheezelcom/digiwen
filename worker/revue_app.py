@@ -114,11 +114,12 @@ def agir(etat, a):
                 dest["photos"] += o["photos"]
                 o["photos"] = []
     elif t == "principale":
-        for o in etat["objets"]:
-            if sel[0] in o["photos"]:
-                o["principale"] = sel[0]
-                o["photos"].remove(sel[0])
-                o["photos"].insert(0, sel[0])
+        for o in etat["objets"]:  # une par objet : on peut en choisir plusieurs d'un coup
+            choix = [p for p in sel if p in o["photos"]]
+            if choix:
+                o["principale"] = choix[0]
+                o["photos"].remove(choix[0])
+                o["photos"].insert(0, choix[0])
     elif t in ("ensemble", "ecart"):
         retirer(etat, sel)
         etat[t] += sel

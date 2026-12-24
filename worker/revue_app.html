@@ -108,9 +108,10 @@ async function agir(type){
   const photos=ordre.filter(p=>sel.has(p));const corps={type,photos};
   if(type==="deplacer"){const v=+$("#vers").value;if(!E.objets.some(o=>o.num===v)){msg("Indique un n° d'objet existant");return}corps.vers=v}
   if(type!=="annuler"&&!photos.length){msg("Sélectionne d'abord des photos");return}
+  if(type==="principale"&&E.objets.some(o=>o.photos.filter(p=>sel.has(p)).length>1)){msg("Une seule principale par objet : désélectionne les autres photos");return}
   const r=await (await fetch(`/api/${JOB}/action`,{method:"POST",body:JSON.stringify(corps)})).json();
   if(r.erreur){msg("Erreur : "+r.erreur);return}
-  if(type!=="principale")sel.clear();msg("Enregistré");await charger()}
+  sel.clear();msg("Enregistré");await charger()}
 document.querySelectorAll("footer [data-a]").forEach(b=>b.onclick=()=>agir(b.dataset.a));
 $("#aucun").onclick=()=>{sel.clear();majSel()};
 $("#appliquer").onclick=async()=>{const k=E.objets.filter(o=>o.photos.length>1).length;

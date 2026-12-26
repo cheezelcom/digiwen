@@ -15,7 +15,7 @@
 
 - Clone de travail : `/workspace/projects/digiwen` sur paprika (dépôt `git@github.com:cheezelcom/digiwen.git`).
 - Données (hors git) : `/srv/data/digiwen/capture/<client>/jobs/<JOB>/` — `revue/etat.json`, `revue/legendes.json`,
-  `revue/sku.json`, `identification/`, `prix/`.
+  `revue/sku.json`, `revue/synchro.json`, `revue/analyse.json`, `identification/`, `prix/`.
 - Immich : `http://10.0.0.1:2283/api`, clé dans `/srv/paprika/private/immich/.api-key`.
 - Airtable : base `appuWEU2yLJFHtYC9`, table Articles `tblS5OMK2l98Stgv8`.
 - Lancer Claude Code avec les MCP du projet : `./scripts/claude.sh` (charge seulement les variables utiles depuis
@@ -36,8 +36,10 @@ sudo systemd-run --unit digiwen-prix --uid=ben --working-directory=$PWD \
   python3 -u worker/estimer_prix.py --job SAM-STMARTIN-01 --objets 36,37
 journalctl -u digiwen-prix -o cat -f
 
-# Proposition de regroupement / candidats d'une journée
-python3 worker/regrouper.py --help
+# Nouveau lot, regroupement, contrôle des photos : dans l'outil de revue (http://10.0.0.1:8790)
+python3 worker/regrouper.py --help      # proposition de regroupement
+python3 worker/analyser_lot.py --help   # visages, textes sensibles, doublons, flous
+python3 worker/completer_fiches.py --help  # identification et estimation des fiches encore vides (claude -p)
 python3 worker/candidats.py --help
 ```
 

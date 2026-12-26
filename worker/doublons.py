@@ -57,9 +57,13 @@ def ressemblance(a, b):
     return meilleur
 
 
-def chercher(objets, details, ouvrir, seuil):
-    """Doublons à écarter : [{photo, garde, objet, score}]. `ouvrir(id)` rend l'image, `details` vient de l'outil de revue."""
-    sig = lru_cache(maxsize=None)(lambda pid: signature(ouvrir(pid)))
+def signatures(ouvrir):
+    """Signature d'une photo à partir de son identifiant, calculée une seule fois. `ouvrir(id)` rend l'image."""
+    return lru_cache(maxsize=None)(lambda pid: signature(ouvrir(pid)))
+
+
+def chercher(objets, details, sig, seuil):
+    """Doublons à écarter : [{photo, garde, objet, score}]. `sig` vient de signatures(), `details` de l'outil de revue."""
     res = []
     for o in objets:
         if len(o["photos"]) < 2:

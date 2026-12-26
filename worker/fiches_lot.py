@@ -55,27 +55,54 @@ def lire_fiches(lot, export=None):
 
 
 def lire_etat(job):
-    etat = json.loads((JOBS / job / "revue" / "etat.json").read_text())
-    legendes = JOBS / job / "revue" / "legendes.json"
-    if legendes.exists():
-        etat["releves"] = [p for p, v in json.loads(legendes.read_text()).items() if v.get("r")]
+    revue = JOBS / job / "revue"
+    etat = json.loads((revue / "etat.json").read_text())
+    if (revue / "legendes.json").exists():
+        etat["releves"] = [p for p, v in json.loads((revue / "legendes.json").read_text()).items() if v.get("r")]
+    if (revue / "analyse.json").exists():
+        etat["sensibles"] = [p for p, v in json.loads((revue / "analyse.json").read_text())["photos"].items() if v.get("sens")]
     return etat
 
 
+def numero(fiche):
+    """Numéro de l'objet, tiré du SKU : SAM-STMARTIN-01-007 → 7."""
+    return int(fiche["sku"].rsplit("-", 1)[1])
+
+
+def photo_liee(fiche):
+    m = re.search(r"/photos/([0-9a-f-]{36})", fiche["notes"] or "")
+    return m.group(1) if m else None
+
+
+def objet_de(fiche, etat):
+    """Objet de la revue décrit par cette fiche : même numéro ou, pour un lot pas encore ouvert dans l'outil depuis la
+    numérotation unique, celui qui contient la photo liée dans les notes."""
+    if etat.get("refs"):
+        return next((o for o in etat["objets"] if o["ref"] == numero(fiche)), None)
+    pid = photo_liee(fiche)
+    return next((o for o in etat["objets"] if pid in o["photos"]), None)
+
+
 def au_catalogue(pid, etat):
-    """Choix fait dans la revue (étiquette « PDF ») ; par défaut tout sort, sauf les relevés (étiquettes, plaques)."""
-    return etat.get("catalogue", {}).get(pid, pid not in etat.get("releves", []))
+    """Choix fait dans la revue ; par défaut tout sort, sauf les relevés (étiquettes, plaques) et les photos sensibles."""
+    return etat.get("catalogue", {}).get(pid, pid not in etat.get("releves", []) and pid not in etat.get("sensibles", []))
 
 
-def photos_objet(notes, etat, album=None):
+def principale_a_confirmer(objet, etat):
+    """Vrai si la principale est une photo sensible que Ben n'a pas explicitement gardée."""
+    p = objet["principale"]
+    return p in etat.get("sensibles", []) and not etat.get("catalogue", {}).get(p)
+
+
+def photos_objet(fiche, etat, album=None):
     """Photos de l'objet à sortir : principale en tête, puis celles gardées au catalogue, dans l'ordre de la revue.
 
-    Limitées à l'album du lot s'il est donné. L'objet est retrouvé par le lien Immich des notes."""
-    m = re.search(r"/photos/([0-9a-f-]{36})", notes or "")
-    objet = next((o for o in etat["objets"] if m and m.group(1) in o["photos"]), None)
+    Limitées à l'album du lot s'il est donné. Une principale sensible non confirmée ne sort pas."""
+    objet = objet_de(fiche, etat)
     if not objet:
         return []
-    ids = [objet["principale"]] + [p for p in objet["photos"] if p != objet["principale"] and au_catalogue(p, etat)]
+    ids = [] if principale_a_confirmer(objet, etat) else [objet["principale"]]
+    ids += [p for p in objet["photos"] if p != objet["principale"] and au_catalogue(p, etat)]
     return [p for p in ids if album is None or p in album]
 
 

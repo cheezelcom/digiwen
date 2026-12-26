@@ -1,4 +1,4 @@
-# Reprise — état au 24/12/2026
+# Reprise — état au 26/12/2026
 
 Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
@@ -21,7 +21,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 ## Sorties : catalogue PDF (24/12)
 
 - Script : `exporters/catalogue_pdf/exporter.py` (Pillow + reportlab). Écrit dans `jobs/<JOB>/exports/`, ne publie rien.
-- Brouillon par défaut (usage interne, prix estimés signalés). `--final` ne prend que les fiches « Prêt » avec un **Prix**, et exige `--photos-verifiees` (contrôle humain des photos dans le brouillon, en attendant le filtre sensible).
+- Brouillon par défaut (usage interne, prix estimés signalés). `--final` ne prend que les fiches « Prêt » (sans prix : « Prix sur demande »), et exige `--photos-verifiees` (contrôle humain des photos dans le brouillon, en attendant le filtre sensible).
 - Seules les photos de l'album sortent. Le SKU contient le propriétaire et le lieu : les sorties affichent « Réf. 007 ».
 - Testé avec les 39 fiches réelles et un **faux Immich** ; reste à lancer sur paprika avec les vraies photos.
 - Export Facebook (flux Meta) non commencé : il exige des URL publiques de page et d'image, donc la remise en ligne de catalogue.digiwen.com. Le SKU ne doit pas y servir d'`id` tel quel.
@@ -33,11 +33,12 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - Outil de revue : http://10.0.0.1:8790/job/SAM-STMARTIN-01/ (service systemd `digiwen-revue`).
 - PDF : http://10.0.0.1:8790/job/SAM-STMARTIN-01/catalogue.pdf régénère et ouvre le brouillon (lien en haut de l'outil de revue ; il faut `reportlab` pour le Python du service).
 - **Outil de revue refondu (24/12)** : liste des objets à gauche (miniature, titre et réf. Airtable, recherche), glisser-déposer vers un objet ou à une place précise, ★ / ✕ / ⤢ directement sur chaque photo, barre d'actions affichée seulement avec une sélection, « Annuler » après chaque action. La principale est toujours en tête ; l'étiquette « PDF » se clique pour retirer ou remettre une photo au catalogue. Une fiche est reliée à son objet par la photo du lien Immich de ses Notes : si cette photo est écartée ou déplacée, la fiche suit la photo ; l'outil signale les fiches sans objet.
-- **Nouveaux objets** : `worker/nouvelles_fiches.py --job SAM-STMARTIN-01` crée la fiche des objets de la revue qui n'en ont pas (identification, estimation, SKU suivant, photo), statut « À compléter », Prix vide. Lancé par « Mettre à jour » ; à la main, `--essai` pour voir la liste. Utilisé le 24/12 pour le lot de pots plastique (`-040`, 15 €, validé par Ben).
+- **Étape 1 du nouveau parcours (26/12)** : accueil avec les lots et « Nouveau lot » (album ou dossier Immich), revue objet par objet ou tout le lot, « Valider » qui enregistre seul dans Immich et Airtable. Règles dans `docs/architecture.md`, fichiers dans `worker/README.md`. « Mettre à jour » n'existe plus.
+- À la première ouverture de SAM-STMARTIN-01, chaque objet prend le numéro de sa fiche ; les 40 objets sont considérés comme validés. L'historique « Annuler » est alors vidé, rien n'est envoyé si la dernière mise à jour était complète.
+- **Fiches vides** : un objet validé crée une fiche sans description. `worker/completer_fiches.py --job <LOT>` lance identification et estimation (`--essai` pour voir la liste). À intégrer à l'écran à l'étape 2.
 - Principales corrigées par Ben le 24/12 et aperçus Airtable remplacés pour 003, 009, 011 et 017 (`apercus_airtable.py --maj`).
 - **Sortie alignée sur la revue (26/12)** : le PDF ne prenait que 4 photos par objet ; il prend maintenant toutes celles marquées « PDF » dans la revue (tout par défaut, sauf les relevés). Choix enregistré dans `etat.json` (`catalogue`). Le brouillon signale les photos absentes de l'album ; la version finale s'arrête s'il y en a.
-- **Parcours dans l'outil de revue** : trier, « Mettre à jour » (album et piles Immich, fiches manquantes, aperçus Airtable), valider les prix, « Catalogue » (reste à faire, brouillon, version finale). Plus de commande à taper. La création de fiches lance `claude` depuis le service `digiwen-revue` : à vérifier en réel.
-- Doublons : bouton « Doublons » de l'outil de revue (`worker/doublons.py`, trois sensibilités). Il n'affiche que les objets concernés, prises presque identiques déjà sélectionnées ; Ben vérifie puis clique « Écarter la sélection ». Principales et photos légendées ou « relevé » jamais proposées. Seuils réglés sur des photos d'exemple, à ajuster sur le lot réel. Une photo écartée ne sort plus dans le PDF.
+- Doublons : « Plus » puis « Chercher les doublons du lot » dans l'outil de revue (`worker/doublons.py`, trois sensibilités). Il n'affiche que les objets concernés, prises presque identiques déjà sélectionnées ; Ben vérifie puis clique « Écarter la sélection ». Principales et photos légendées ou « relevé » jamais proposées. Seuils réglés sur des photos d'exemple, à ajuster sur le lot réel. Une photo écartée ne sort plus dans le PDF.
 - Données : `/srv/data/digiwen/capture/digiwen/jobs/SAM-STMARTIN-01/` (`revue/etat.json`, `legendes.json`, `identification/`, `prix/`).
 - Clone git sur paprika : `/workspace/projects/digiwen` (depuis le 23/12 ; ancienne copie gardée dans `digiwen.old-20261223`). On y développe, teste et pousse.
 - catalogue.digiwen.com est **hors ligne** depuis l'incident CPL. Avant toute republication : publier uniquement les photos de l'album, passer un filtre de contenu sensible, et obtenir la validation explicite de Ben.
@@ -51,7 +52,10 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Étapes suivantes
 
-**En cours (26/12)** : Ben veut repenser la logique du parcours avant tout nouveau code. Logique donnée par Ben, dessinée sur le tableau blanc https://claude.ai/artifact/Gm7pfQNG67cBVpr5UVPkJT : (1) regrouper les photos d'Immich en objets et créer un premier listing Airtable, (2) générer les données (titre, état, dimensions, infos), (3) prix et conditions particulières. Chaque étape est revue puis validée par Ben, dans un outil du type mise en ligne d'annonce (éditer dans Airtable n'est « pas pratique »). Le prix peut rester vide : il ne doit pas bloquer la validation ni la sortie (aujourd'hui `exporter.py --final` et le statut du catalogue l'exigent, à changer). Suggestions faites à Ben le 26/12, réponse attendue : identifiant unique par objet, étapes par objet et non par lot, correction sans retour en arrière, contrôle des photos sensibles dès le regroupement. Le listing complet s'exporte en catalogue PDF, annonces en masse ou fiche individuelle. Ne rien développer sur le parcours sans son accord.
+**En cours (26/12)** : parcours en trois étapes, dessiné sur le tableau blanc https://claude.ai/artifact/Gm7pfQNG67cBVpr5UVPkJT. Ben a donné son accord pour l'étape 1 avec quatre points : numéro unique, objet par objet, correction sur place, photos sensibles repérées dès le regroupement. Elle est codée et testée avec de faux services seulement.
+
+- À vérifier en réel sur paprika : droits de la clé Immich (`face.read`, lecture OCR, dossiers, `album.create`), qualité du regroupement et du repérage des photos sensibles. Si un contrôle est impossible, l'écran l'indique.
+- Ensuite, **étape 2** : générer titre, état, dimensions, informations, puis revue et validation dans le même écran (éditer dans Airtable n'est « pas pratique »). **Étape 3** : prix (facultatif) et conditions particulières. Puis catalogue, annonces en masse, fiche individuelle. Attendre le retour de Ben sur l'étape 1.
 
 1. Ben valide les prix (champ Prix, puis statut « Prêt »). Fait le 24/12 : les 39 fiches sont « Prêt » avec un prix validé (1 819 €). Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
 2. Contrôler de nouveau les photos du brouillon (il en contient plus depuis le 26/12), puis créer la version finale depuis « Catalogue » (aucune publication sans l'accord de Ben).

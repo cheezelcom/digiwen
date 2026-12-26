@@ -10,6 +10,17 @@ Déploiement (provisoire) : l'archive `build/catalogue_*.zip` est envoyée sur `
 
 À venir : création des fiches Airtable depuis le manifest (aujourd'hui faite via le connecteur), lecture des étiquettes.
 
+## Outil de revue (étape 1 : regrouper, revoir, valider)
+
+| Fichier | Rôle |
+|---|---|
+| `revue_app.py`, `accueil.html`, `revue_app.html` | serveur et écrans |
+| `lots.py` | création d'un lot (album ou dossier Immich, lot et propriétaire Airtable) et préparation |
+| `regrouper.py` | proposition d'objets : piles existantes, heure, ressemblance, GPS |
+| `analyser_lot.py` | visages, textes sensibles, doublons, photos floues |
+| `synchro.py` | enregistre chaque objet validé dans Immich (album, pile) et Airtable (fiche, photo) |
+| `completer_fiches.py` | en attendant l'étape 2 : identification et estimation des fiches vides |
+
 ## apercus_airtable.py — photos dans Airtable
 Ajoute la photo principale de chaque objet dans le champ « Aperçu ». Relançable : les fiches déjà illustrées sont ignorées, sauf avec `--maj`, qui remplace celles dont la principale a changé.
 

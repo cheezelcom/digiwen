@@ -59,3 +59,14 @@ Chaque photo d'un import reçoit une **destination**. La liste est **ouverte et 
 - **Automate** (relevés uniquement) : OCR → recherche en ligne de la référence → vérification contre la photo principale → légende `[auto]` dans Immich et champs de la fiche Airtable (titre proposé, marque, étiquette lue, sources). Ne remplace jamais un texte de Ben. Moteur : `claude -p` sur paprika (forfait).
 - **Prix** : étape ultérieure, une fois chaque produit identifié.
 - La X5 écrit le nom du fichier (`DCIM\Camera01\…`) dans la description EXIF : ignoré.
+
+## Parcours en trois étapes (26/12/2026)
+
+Logique voulue par Ben : (1) regrouper, (2) décrire, (3) prix et conditions, chaque étape étant revue puis validée. L'étape 1 est faite ; elle fixe des règles pour les suivantes :
+
+- **Un seul numéro par objet**, donné au regroupement et jamais réutilisé : objet 7 = SKU `<LOT>-007`. Dans `etat.json`, `ref` est ce numéro ; `num`, égal à `ref` sauf dans SAM-STMARTIN-01, nomme les fichiers d'identification et de prix.
+- **Objet par objet** : un objet validé avance sans attendre le reste du lot.
+- **Corriger sur place** : un objet validé le reste ; `synchro.py` compare ce qui est enregistré (`synchro.json`) à la revue et n'envoie que les différences.
+- **Photos sensibles** : signalées dès le regroupement (`analyse.json`), elles ne sortent pas sans accord explicite, et une principale sensible bloque la validation. C'est une aide : le contrôle à l'œil du brouillon reste obligatoire.
+- **Airtable** reste la référence des fiches. L'outil n'y écrit que : création (« À compléter », sans prix), photo principale, pile, titre saisi dans l'outil, et « Retiré » à la demande pour une fiche sans objet.
+- **Prix facultatif** : une fiche « Prêt » sans prix sort avec « Prix sur demande ».

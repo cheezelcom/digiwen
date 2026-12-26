@@ -17,7 +17,8 @@ fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}legend,.lb{font-weight:6
 #src{height:min(270px,34vh);overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
 .s{display:flex;gap:10px;align-items:center;padding:6px 10px;cursor:pointer;border-bottom:1px solid #ecebe3}.s:hover{background:var(--bg)}.s:has(:checked){background:#dcefe2}.s input{width:auto;min-height:0;flex:none}.s img,.s i{width:44px;height:44px;object-fit:cover;border-radius:5px;background:#e2e3da;flex:none}.s span{flex:1;min-width:0;overflow-wrap:anywhere}.s small{color:var(--mute);display:block}
 .fin{display:flex;gap:8px;justify-content:flex-end;align-items:center}.fin p{flex:1;margin:0}
-</style></head><body><header><h1>Digiwen · lots</h1><button class="go" id="neuf">+ Nouveau lot</button></header>
+nav{margin:0 auto 0 20px}nav a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600}nav a.on{background:var(--ink);color:#fff}
+</style></head><body><header><h1>Digiwen</h1><nav><a class="on" href="/">Lots</a><a href="/ventes">Ventes</a></nav><button class="go" id="neuf">+ Nouveau lot</button></header>
 <main><div id="lots">Chargement…</div></main>
 <dialog id="d"><h2>Nouveau lot</h2><form>
 <fieldset><legend>Photos</legend><input id="q" type="search" placeholder="Chercher un album ou un dossier Immich" aria-label="Chercher un album ou un dossier"><div id="src"></div></fieldset>

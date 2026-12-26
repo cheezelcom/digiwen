@@ -14,6 +14,7 @@ conditions (étape 3) ; revoir et valider chaque fois.
   finale du catalogue (prix.py). Une estimation, au clic, ne remplit que « Prix estimé » (estimer_prix.py)
 - l'état est écrit à chaque action dans jobs/<job>/revue/etat.json, avec l'historique pour « Annuler »
 - une photo sensible ne sort pas sans accord explicite ; une principale sensible bloque la validation
+- « Ventes » suit offres, réservations, ventes et sommes dues aux propriétaires, pour tous les lots (ventes.py)
 - « Catalogue » : reste à faire, brouillon et version finale (exporters/catalogue_pdf). Rien n'est publié.
 
 Service : python3 worker/revue_app.py --bind 10.0.0.1 --port 8790   (VPN uniquement)
@@ -33,6 +34,7 @@ import identifier
 import lots
 import prix
 import synchro
+import ventes
 from fiches_lot import JOBS
 from publier_lot import api as immich
 from regrouper import NIVEAUX
@@ -528,6 +530,10 @@ class H(BaseHTTPRequestHandler):
                 noms = sorted((p.name for p in JOBS.iterdir() if any((p / f).exists() for f in ("propositions.json", "lot.json"))),
                               reverse=True)
                 return self.envoyer(200, [resume(j) for j in noms])
+            if self.path.split("?")[0] == "/ventes":
+                return self.envoyer(200, page("ventes.html"), "text/html")
+            if self.path == "/api/ventes":
+                return self.envoyer(200, ventes.lire())
             if self.path == "/api/sources":
                 return self.envoyer(200, lots.sources())
             m = re.fullmatch(r"/vignette/([0-9a-f-]{36})\.webp", self.path)
@@ -584,6 +590,9 @@ class H(BaseHTTPRequestHandler):
                 lots.creer(job, a.get("source") or {}, a.get("proprietaire") or {})
                 preparer(job, a.get("niveau", "normal"))
                 return self.envoyer(200, {"ok": True})
+            if self.path == "/api/ventes":
+                ventes.agir(a)
+                return self.envoyer(200, ventes.lire())
             m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|reessayer|completer|preparer|retirer|generer|arreter|description|prix)", self.path)
             if not m:
                 return self.envoyer(404, {"erreur": "introuvable"})

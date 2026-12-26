@@ -36,7 +36,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - **Étape 1 du nouveau parcours (26/12)** : accueil avec les lots et « Nouveau lot » (album ou dossier Immich), revue objet par objet ou tout le lot, « Valider » qui enregistre seul dans Immich et Airtable. Règles dans `docs/architecture.md`, fichiers dans `worker/README.md`. « Mettre à jour » n'existe plus.
 - À la première ouverture de SAM-STMARTIN-01, chaque objet prend le numéro de sa fiche ; les 40 objets sont considérés comme validés. L'historique « Annuler » est alors vidé, rien n'est envoyé si la dernière mise à jour était complète.
 - **Étape 2 (26/12)** : onglet « 2 · Description ». Claude propose (un objet, ou tous ceux qui restent), Ben corrige et valide, la fiche est remplie. Les 40 fiches de SAM-STMARTIN-01 comptent comme décrites et se corrigent au même endroit. Jamais testé avec le vrai `claude` lancé par le service `digiwen-revue`.
-- **Prix estimés** : `worker/estimer_prix.py --job <LOT> --objets <num>` remplit aussi « Prix estimé » et « Estimation prix » si la fiche n'a pas d'estimation, en attendant l'étape 3.
+- **Prix estimés** : bouton « Estimer » de l'onglet 3, ou `worker/estimer_prix.py --job <LOT> --objets <num>`.
 - Principales corrigées par Ben le 24/12 et aperçus Airtable remplacés pour 003, 009, 011 et 017 (`apercus_airtable.py --maj`).
 - **Sortie alignée sur la revue (26/12)** : le PDF ne prenait que 4 photos par objet ; il prend maintenant toutes celles marquées « PDF » dans la revue (tout par défaut, sauf les relevés). Choix enregistré dans `etat.json` (`catalogue`). Le brouillon signale les photos absentes de l'album ; la version finale s'arrête s'il y en a.
 - Doublons : « Plus » puis « Chercher les doublons du lot » dans l'outil de revue (`worker/doublons.py`, trois sensibilités). Il n'affiche que les objets concernés, prises presque identiques déjà sélectionnées ; Ben vérifie puis clique « Écarter la sélection ». Principales et photos légendées ou « relevé » jamais proposées. Seuils réglés sur des photos d'exemple, à ajuster sur le lot réel. Une photo écartée ne sort plus dans le PDF.
@@ -57,7 +57,11 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 - À vérifier en réel sur paprika : droits de la clé Immich (`face.read`, lecture OCR, dossiers, `album.create`), qualité du regroupement et du repérage des photos sensibles. Si un contrôle est impossible, l'écran l'indique.
 - Ben a trouvé l'étape 1 « pas mal » (26/12), sans dire s'il a essayé un vrai lot. **Étape 2** codée et testée avec de faux services.
-- Ensuite, **étape 3** : prix (facultatif) et conditions particulières, puis statut « Prêt » depuis l'outil. Puis catalogue, annonces en masse, fiche individuelle. Question de Ben le 26/12 : l'étape 3 relève-t-elle d'un CRM, sur un onglet à part ? Proposition faite, accord attendu : prix et conditions restent sur la fiche (onglet 3) ; le suivi commercial (acheteurs, offres, vente, reversement au propriétaire) irait plus tard dans un onglet « Ventes ». Ne pas commencer « Ventes » sans son accord. À demander à Ben : quelles conditions, et Facebook ou Leboncoin d'abord.
+- Un lot réel, BEN-SAINTJUST-01, existe dans Airtable depuis le 26/12 : l'enregistrement de l'étape 1 fonctionne donc sur paprika.
+- **Étape 3** (onglet « 3 · Prix ») et **onglet « Ventes »** codés le 26/12, avec l'accord de Ben, testés avec de faux services. Règles dans `docs/architecture.md`. Champs « Conditions » et « Précisions de vente », tables « Contacts » et « Ventes » créés dans Airtable.
+- À vérifier en réel : une estimation lancée par le service, et l'écriture dans « Ventes » et « Contacts » avec le jeton du service.
+- À faire par Ben : régler la commission de chaque propriétaire (Ventes, puis Reversements ; 100 % pour ses propres objets).
+- Ensuite : annonces en masse, fiche individuelle. À demander à Ben : Facebook ou Leboncoin d'abord.
 
 1. Ben valide les prix (champ Prix, puis statut « Prêt »). Fait le 24/12 : les 39 fiches sont « Prêt » avec un prix validé (1 819 €). Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
 2. Contrôler de nouveau les photos du brouillon (il en contient plus depuis le 26/12), puis créer la version finale depuis « Catalogue » (aucune publication sans l'accord de Ben).

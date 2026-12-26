@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Digiwen — ventes</title>
+<style>
+:root{--bg:#f6f5ef;--ink:#14232c;--mute:#5b6870;--line:#d9dccf;--ok:#1f8a4c;--brown:#a8551b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit;min-height:40px;border-radius:8px;border:1px solid #c4c8bb;background:#fff;padding:0 12px}textarea{padding:8px 12px;width:100%;min-height:64px;resize:vertical}button{cursor:pointer;white-space:nowrap}button:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2b7bb9;outline-offset:1px}.go{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+header{background:#fff;border-bottom:3px solid var(--brown);padding:10px 24px;display:flex;align-items:center;justify-content:space-between}h1{margin:0;font-size:20px}
+nav{margin:0 auto 0 20px}nav a{color:inherit;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600}nav a.on{background:var(--ink);color:#fff}
+main{padding:20px 24px 60px;max-width:1100px;margin:auto}
+#vues{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}#vues button.on{background:var(--ink);color:#fff;border-color:var(--ink)}#vues input{margin-left:auto;width:240px}#vues .on small{color:#cfd6da}
+.c{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.ob{display:flex;gap:12px;align-items:center;padding:10px 14px}.ob img,.ob>i{width:56px;height:56px;object-fit:cover;border-radius:8px;background:#e2e3da;flex:none}.ob>div{flex:1;min-width:0}.ob b{display:block}small,.mu{color:var(--mute);font-size:13.5px}
+.li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;border-top:1px solid var(--line);padding:9px 14px}.li>div{flex:1;min-width:200px}.li .m{font-weight:600;font-size:16px;white-space:nowrap}.li button{min-height:34px;padding:0 10px;font-size:14px}
+.e{border-radius:20px;padding:3px 10px;font-size:13px;background:#dfe9f2;white-space:nowrap}.e.r{background:#ffe9ad}.e.v{background:#dcefe2;color:#155f34}.e.a{background:#e2e3da}
+.tot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);background:#fafaf5}.tot b{font-size:17px}.tot span{flex:1}.tete{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px}.tete h2{flex:1;margin:0;font-size:18px}.tete input{width:80px}
+.vide{color:var(--mute);padding:50px 0;text-align:center}.err{color:#a3221a}summary{cursor:pointer;padding:10px 14px;border-top:1px solid var(--line)}
+dialog{border:0;border-radius:12px;padding:20px;width:min(600px,94vw);max-height:94vh;color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.5)}h3{margin:0 0 12px;font-size:19px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g .l{grid-column:1/-1}.g label{display:grid;gap:4px;font-size:13.5px;color:var(--mute);align-content:start}.g input,.g select,.g textarea{color:var(--ink);font-size:15px;width:100%}
+#src{height:min(210px,28vh);overflow:auto;border:1px solid var(--line);border-radius:8px}.s{display:flex!important;gap:10px!important;align-items:center;padding:5px 10px;cursor:pointer;border-bottom:1px solid #ecebe3;color:var(--ink)!important}.s:has(:checked){background:#dcefe2}.s input{width:auto;min-height:0;flex:none}.s img,.s i{width:40px;height:40px;object-fit:cover;border-radius:5px;background:#e2e3da;flex:none}
+.seg{display:flex}.seg label{flex:1;display:block;cursor:pointer}.seg input{position:absolute;opacity:0;width:1px;min-height:0}.seg span{display:grid;place-items:center;height:42px;border:1px solid #c4c8bb;background:#fff;color:var(--ink);font-size:15px}.seg label+label span{border-left:0}.seg label:first-child span{border-radius:8px 0 0 8px}.seg label:last-child span{border-radius:0 8px 8px 0}.seg :checked+span{background:var(--ink);color:#fff}.seg :focus-visible+span{outline:3px solid #2b7bb9;outline-offset:1px}
+.fin{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:16px}.fin p{flex:1;margin:0}
+#toast{position:fixed;right:18px;bottom:18px;z-index:9;background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;max-width:min(460px,90vw)}#toast.er{background:#a3221a}
+@media(max-width:700px){header{padding:10px 12px}nav{margin-left:8px}nav a{padding:8px 10px}main{padding:14px 12px 60px}#vues input{width:100%;margin:0}header h1{display:none}.g{grid-template-columns:1fr}}
+</style></head><body><header><h1>Digiwen</h1><nav><a href="/">Lots</a><a class="on" href="/ventes">Ventes</a></nav><button class="go" id="neuf">+ Offre ou vente</button></header>
+<main><div id="vues"><button data-v="cours">En cours <small></small></button><button data-v="vendus">Vendus <small></small></button><button data-v="du">Reversements <small></small></button><button data-v="contacts">Contacts <small></small></button><input id="q" type="search" placeholder="Chercher un objet, un nom" aria-label="Chercher"></div><div id="l">Chargement…</div></main>
+<dialog id="d"><h3></h3><form class="g">
+<div class="l" id="choix"><input id="oq" type="search" placeholder="Chercher l'objet : numéro, titre" aria-label="Chercher l'objet" style="margin-bottom:6px"><div id="src"></div></div>
+<div class="l seg" role="radiogroup" aria-label="État"><label><input type="radio" name="e" value="Offre"><span>Offre</span></label><label><input type="radio" name="e" value="Réservé"><span>Réservé</span></label><label><input type="radio" name="e" value="Vendu"><span>Vendu</span></label></div>
+<label>Personne<input id="nom" list="noms" autocomplete="off" maxlength="120"></label><datalist id="noms"></datalist>
+<label>Téléphone<input id="tel" type="tel" autocomplete="off" maxlength="40"></label>
+<label>Montant en euros<input id="montant" inputmode="decimal" autocomplete="off"></label>
+<label>Canal<select id="canal"></select></label>
+<label class="l">Note<textarea id="notes" placeholder="Rendez-vous, acompte, questions…"></textarea></label>
+<div class="fin l"><p class="err" id="msg" role="alert"></p><button type="button" id="x">Fermer</button><button class="go" id="ok">Enregistrer</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur=n=>n==null?"":n.toLocaleString("fr-FR",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+" €",jour=d=>d?d.split("-").reverse().join("/"):"",pl=(n,m)=>`${n} ${m}${n>1?"s":""}`;
+let T=null,vue="cours",modif=null,minuterie;
+const art=v=>T.articles.find(a=>a.id===v.article)||{titre:v.nom||"Objet supprimé"},qui=v=>T.contacts.find(c=>c.id===v.contact),nomDe=c=>T.contacts.filter(x=>x.nom===c.nom).length>1&&c.tel?`${c.nom} (${c.tel})`:c.nom||"";
+const vendu=a=>T.ventes.some(v=>v.article===a.id&&v.etat==="Vendu"),enCours=()=>T.ventes.filter(v=>["Offre","Réservé"].includes(v.etat)&&!vendu(art(v)));
+const cherche=t=>t.toLowerCase().includes($("#q").value.trim().toLowerCase()),texte=v=>[art(v).titre,art(v).sku,(qui(v)||{}).nom,(qui(v)||{}).tel,v.notes].join(" ");
+function dire(t,e){const b=$("#toast");b.hidden=false;b.textContent=t;b.classList.toggle("er",!!e);clearTimeout(minuterie);minuterie=setTimeout(()=>b.hidden=true,e?12000:5000)}
+async function api(b){const r=await fetch("/api/ventes",b?{method:"POST",body:JSON.stringify(b)}:{}),j=await r.json();if(!r.ok||j.erreur)throw new Error(j.erreur||"erreur "+r.status);return j}
+let libre=true,fiches=Promise.resolve();
+async function agir(b,dit){if(!libre)return false;libre=false;$$("#l button").forEach(x=>x.disabled=true);try{T=await api(b);rendre();dire(dit);return true}catch(e){dire("Non enregistré : "+e.message,1);rendre();return false}finally{libre=true}}
+const photo=a=>a.photo?`<img src="/v/${a.job}/${a.photo}.webp" alt="" loading="lazy">`:"<i></i>";
+const tete=(a,plus="")=>`<div class="ob">${photo(a)}<div><b>${esc(a.titre)}</b><small>${esc([a.sku,a.prix!=null?"Prix "+eur(a.prix):"Sans prix",a.statut].filter(Boolean).join(" · "))}</small></div>${plus}</div>`;
+const personne=v=>{const c=qui(v);return c?`<b>${esc(c.nom)}</b>${c.tel?` · <a href="tel:${esc(c.tel.replace(/[^+\d]/g,""))}">${esc(c.tel)}</a>`:""}`:"<span class=mu>Acheteur non noté</span>"};
+const infos=v=>`<div>${personne(v)}<br><small>${esc([v.canal,jour(v.date),v.notes].filter(Boolean).join(" · "))}</small></div>`;
+function rendre(){if(!T)return;$$("#vues button").forEach(b=>b.classList.toggle("on",b.dataset.v===vue));
+  const c=enCours(),ve=T.ventes.filter(v=>v.etat==="Vendu"),pay=ve.filter(v=>!v.reverse&&v.du);
+  const n={cours:c.length||"",vendus:ve.length?eur(ve.reduce((t,v)=>t+(v.montant||0),0)):"",du:pay.length?eur(pay.reduce((t,v)=>t+v.du,0)):"",contacts:T.contacts.length||""};$$("#vues button").forEach(b=>b.firstElementChild.textContent=n[b.dataset.v]);
+  $("#l").innerHTML={cours,vendus,du,contacts}[vue]()||`<p class="vide">${$("#q").value?"Rien ne correspond.":{cours:"Aucune offre en cours. « Offre ou vente » note une personne intéressée.",vendus:"Aucune vente pour l'instant.",du:"Aucun propriétaire.",contacts:"Aucun contact. Ils se créent avec les offres."}[vue]}</p>`}
+function cours(){const L=enCours().filter(v=>cherche(texte(v))),ids=[...new Set(L.sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(v=>v.article))];
+  return ids.map(i=>{const vs=L.filter(v=>v.article===i).sort((a,b)=>(b.etat==="Réservé")-(a.etat==="Réservé")||(b.montant||0)-(a.montant||0)),pris=vs.some(v=>v.etat==="Réservé");
+    return `<section class="c">${tete(art(vs[0]),`<button data-plus="${i}">+ Offre</button>`)}${vs.map(v=>`<div class="li"><span class="e${v.etat==="Réservé"?" r":""}">${v.etat}</span>${infos(v)}<span class="m">${eur(v.montant)||"<small>Sans montant</small>"}</span>${v.etat==="Offre"?`<button data-et="Réservé" data-id="${v.id}"${pris?" disabled title=\"Déjà réservé\"":""}>Réserver</button>`:`<button data-et="Offre" data-id="${v.id}">Libérer</button>`}<button class="go" data-vendre="${v.id}"${pris&&v.etat==="Offre"?" disabled title=\"Déjà réservé\"":""}>Vendu…</button><button data-mod="${v.id}">Modifier</button><button data-et="Annulé" data-id="${v.id}">Abandon</button></div>`).join("")}</section>`}).join("")}
+function vendus(){return T.ventes.filter(v=>v.etat==="Vendu"&&cherche(texte(v))).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).map(v=>`<section class="c">${tete(art(v))}<div class="li"><span class="e v">Vendu</span>${infos(v)}<span class="m">${eur(v.montant)}</span><button data-mod="${v.id}">Modifier</button><button data-et="Annulé" data-id="${v.id}"${v.reverse?' disabled title="Déjà reversé au propriétaire"':""}>Annuler la vente</button></div></section>`).join("")}
+function du(){return T.proprietaires.filter(p=>cherche(p.nom||"")).map(p=>{const vs=T.ventes.filter(v=>v.etat==="Vendu"&&art(v).proprietaire===p.id),d=vs.filter(v=>!v.reverse),f=vs.filter(v=>v.reverse),s=d.filter(v=>v.du),sans=d.filter(v=>v.du==null),t=s.reduce((t,v)=>t+v.du,0);
+  const li=v=>`<div class="li"><div>${esc(art(v).titre)}<br><small>${esc([art(v).sku,jour(v.date)].filter(Boolean).join(" · "))}</small></div><span class="mu">${eur(v.montant)}${v.commission!=null?` − ${(v.commission*100).toLocaleString("fr-FR",{maximumFractionDigits:1})} %`:""}</span><span class="m">${v.du==null?"<small>À calculer</small>":eur(v.du)}</span>${v.reverse?`<small>Reversé le ${jour(v.reverse)}</small><button data-derev="${v.id}">Annuler</button>`:""}</div>`;
+  return `<section class="c"><div class="tete"><h2>${esc(p.nom)}</h2><label>Ta commission <input data-com="${p.id}" inputmode="decimal" value="${p.commission==null?"":String(+(p.commission*100).toFixed(2)).replace(".",",")}" placeholder="à fixer"> %</label></div>${d.map(li).join("")}
+<div class="tot"><span>${sans.length?`<b class="err">Commission à fixer</b> pour calculer ${pl(sans.length,"vente")}`:s.length?`À reverser : <b>${eur(t)}</b>`:"Rien à reverser"}</span>${s.length?`<button class="go" data-rev="${p.id}">Noter comme reversé (${eur(t)})</button>`:""}</div>${f.length?`<details><summary>${pl(f.length,"vente")} déjà reversée${f.length>1?"s":""}</summary>${f.map(li).join("")}</details>`:""}</section>`}).join("")}
+function contacts(){return T.contacts.filter(c=>cherche([c.nom,c.tel,c.email,c.notes].join(" "))).map(c=>{const vs=T.ventes.filter(v=>v.contact===c.id);
+  return `<section class="c"><div class="tete g" data-c="${c.id}" style="display:grid">${[["nom","Nom","text"],["tel","Téléphone","tel"],["email","Email","email"],["notes","Notes","text"]].map(([k,l,t])=>`<label>${l}<input style="width:100%" type="${t}" data-k="${k}" value="${esc(c[k])}"></label>`).join("")}</div>${vs.map(v=>`<div class="li"><span class="e${{"Réservé":" r","Vendu":" v","Annulé":" a"}[v.etat]||""}">${v.etat==="Annulé"?"Abandonné":v.etat}</span><div>${esc(art(v).titre)}<br><small>${esc([art(v).sku,jour(v.date)].filter(Boolean).join(" · "))}</small></div><span class="m">${eur(v.montant)}</span>${v.etat==="Annulé"?`<button data-et="Offre" data-id="${v.id}">Reprendre</button>`:""}</div>`).join("")}</section>`}).join("")}
+
+// saisie d'une offre ou d'une vente
+function objets(){const q=$("#oq").value.trim().toLowerCase(),c=($("#src :checked")||{}).value;
+  $("#src").innerHTML=T.articles.filter(a=>a.statut!=="Retiré"&&!vendu(a)&&a.statut!=="Vendu"&&`${a.titre} ${a.sku}`.toLowerCase().includes(q)).map(a=>`<label class="s"><input type="radio" name="o" value="${a.id}">${photo(a)}<span>${esc(a.titre)}<br><small>${esc([a.sku,eur(a.prix)].filter(Boolean).join(" · "))}</small></span></label>`).join("")||`<p class="vide">Aucun objet à vendre ne correspond.</p>`;
+  const r=$$("#src input").find(i=>i.value===c);if(r)r.checked=true}
+function ouvrir({v=null,article=null,etat}={}){modif=v;const a=v?art(v):T.articles.find(a=>a.id===article);$("#d h3").textContent=a?a.titre:"Offre ou vente";$("#choix").hidden=!!a;$("#msg").textContent="";$("#oq").value="";$("#src").innerHTML="";objets();
+  if(article){const r=$$("#src input").find(i=>i.value===article);if(!r)return dire("Cet objet n'est plus à vendre",1);r.checked=true}
+  $("#noms").innerHTML=T.contacts.map(c=>`<option value="${esc(nomDe(c))}">`).join("");$("#canal").innerHTML=`<option value="">Non précisé</option>`+T.canaux.map(c=>`<option>${c}</option>`).join("");
+  const c=v&&qui(v)||{};$("#nom").value=c.nom?nomDe(c):"";$("#tel").value=c.tel||"";$("#tel").disabled=!!c.id;$("#canal").value=v&&v.canal||"";$("#notes").value=v&&v.notes||"";
+  const m=v&&v.montant!=null?v.montant:a?a.prix:null;$("#montant").value=m==null?"":String(m).replace(".",",");
+  $$("[name=e]").forEach(r=>r.checked=r.value===(etat||(v?v.etat:"Offre")));$("#d").showModal();if(a)$(etat==="Vendu"?"#montant":"#nom").focus()}
+const connu=()=>T.contacts.find(c=>c.nom&&nomDe(c).toLowerCase()===$("#nom").value.trim().toLowerCase());
+$("#nom").oninput=()=>{const c=connu();if(c)$("#tel").value=c.tel||"";else if($("#tel").disabled)$("#tel").value="";$("#tel").disabled=!!c};
+$("#oq").oninput=objets;$("#oq").onkeydown=ev=>{if(ev.key==="Enter")ev.preventDefault()};$("#src").onchange=ev=>{const a=T.articles.find(a=>a.id===ev.target.value);$("#montant").value=a.prix==null?"":String(a.prix).replace(".",",")};
+$("#x").onclick=()=>$("#d").close();$("#neuf").onclick=()=>T&&ouvrir();
+$("#d form").onsubmit=async ev=>{ev.preventDefault();const c=connu(),o=($("#src :checked")||{}).value;if(!modif&&!o)return $("#msg").textContent="Choisis l'objet.";
+  $("#ok").disabled=true;$("#msg").textContent="";const etat=$("[name=e]:checked").value;
+  try{T=await api({type:"noter",id:modif&&modif.id,article:o,etat,montant:$("#montant").value,canal:$("#canal").value,notes:$("#notes").value,contact:c?{id:c.id}:{nom:$("#nom").value,tel:$("#tel").value}});
+    $("#d").close();vue=etat==="Vendu"?"vendus":"cours";$("#q").value="";rendre();dire({Offre:"Offre notée","Réservé":"Objet réservé",Vendu:"Vente notée"}[etat])}
+  catch(e){$("#msg").textContent=e.message}finally{$("#ok").disabled=false}};
+$("#vues").onclick=ev=>{const b=ev.target.closest("[data-v]");if(b){vue=b.dataset.v;rendre()}};$("#q").oninput=rendre;
+$("#l").onclick=ev=>{const b=ev.target.closest("button");if(!b)return;const D=b.dataset,v=i=>T.ventes.find(v=>v.id===i);
+  if(D.plus)return ouvrir({article:D.plus});if(D.mod)return ouvrir({v:v(D.mod)});if(D.vendre)return ouvrir({v:v(D.vendre),etat:"Vendu"});
+  if(D.et){const x=v(D.id);if(x.etat==="Vendu"&&!confirm("Annuler cette vente et remettre l'objet en vente ?"))return;return agir({type:"etat",id:D.id,etat:D.et},{"Réservé":"Objet réservé",Offre:"Remis en offre","Annulé":x.etat==="Vendu"?"Vente annulée":"Offre abandonnée"}[D.et])}
+  if(D.derev)return agir({type:"reverser",ids:[D.derev]},"Reversement annulé");
+  if(D.rev){const ids=T.ventes.filter(v=>v.etat==="Vendu"&&!v.reverse&&v.du&&art(v).proprietaire===D.rev).map(v=>v.id);if(confirm(`Noter que tu as versé cette somme pour ${pl(ids.length,"vente")} ? Aucun paiement n'est fait ici.`))agir({type:"reverser",ids,fait:true},"Reversement noté")}};
+$("#l").onchange=ev=>{const t=ev.target;if(t.dataset.com)agir({type:"commission",proprietaire:t.dataset.com,valeur:t.value},"Commission enregistrée");
+  else if(t.dataset.k){const b={type:"contact",id:t.closest("[data-c]").dataset.c,champs:{[t.dataset.k]:t.value}};  // sans redessiner : la saisie du champ suivant continue
+    fiches=fiches.then(async()=>{try{T=await api(b);dire("Contact enregistré")}catch(e){dire("Non enregistré : "+e.message,1)}})}};
+(async()=>{try{T=await api();rendre();const sku=new URLSearchParams(location.search).get("sku");if(sku){history.replaceState(null,"","/ventes");const a=T.articles.find(a=>a.sku===sku);
+    if(!a)return dire("Fiche introuvable dans Airtable",1);if(vendu(a)||a.statut==="Vendu"){vue="vendus";$("#q").value=sku;rendre()}else ouvrir({article:a.id})}}
+  catch(e){$("#l").innerHTML=`<p class="vide err">Airtable indisponible : ${esc(e.message)}</p>`}})();
+</script></body></html>

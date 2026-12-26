@@ -51,6 +51,8 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Étapes suivantes
 
+**En cours (26/12)** : Ben veut repenser la logique du parcours avant tout nouveau code. Proposition à valider sur le tableau blanc https://claude.ai/artifact/Gm7pfQNG67cBVpr5UVPkJT : un écran par objet (photos, titre, prix, « Prêt »), synchronisation automatique, une seule réf. Ne rien développer sur le parcours sans son accord.
+
 1. Ben valide les prix (champ Prix, puis statut « Prêt »). Fait le 24/12 : les 39 fiches sont « Prêt » avec un prix validé (1 819 €). Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
 2. Contrôler de nouveau les photos du brouillon (il en contient plus depuis le 26/12), puis créer la version finale depuis « Catalogue » (aucune publication sans l'accord de Ben).
 3. Export Facebook, une fois décidée la remise en ligne de catalogue.digiwen.com.

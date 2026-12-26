@@ -8,12 +8,14 @@
 - la principale est toujours la première photo de l'objet ; les fiches Airtable (réf., titre) sont affichées en lecture seule
 - « Doublons » : sélectionne les prises presque identiques d'un même objet (voir doublons.py) ; Ben vérifie puis écarte
 - « Catalogue PDF » : régénère le brouillon interne (exporters/catalogue_pdf) et l'ouvre
-- « Appliquer dans Immich » : crée une pile par objet (photo principale en tête). Rien d'autre n'est modifié,
-  rien n'est publié.
+- étiquette « PDF » sur chaque photo : choisit ce qui sort dans le catalogue (tout par défaut, sauf les relevés)
+- « Mettre à jour » : ajoute les photos à l'album, crée une pile par objet (principale en tête), crée si demandé les
+  fiches manquantes (nouvelles_fiches.py), puis met à jour les aperçus Airtable (apercus_airtable.py --maj)
+- « Catalogue » : état d'avancement, brouillon et version finale. Rien n'est publié.
 
 Service : python3 worker/revue_app.py --bind 10.0.0.1 --port 8790   (VPN uniquement)
 """
-import argparse, copy, io, json, re, subprocess, sys, threading, urllib.request
+import argparse, copy, io, json, os, re, subprocess, sys, threading, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -26,6 +28,7 @@ IMMICH = "http://10.0.0.1:2283/api"
 KEY = Path("/srv/paprika/private/immich/.api-key").read_text().strip()
 JOBS = Path("/srv/data/digiwen/capture/digiwen/jobs")
 VERROU, VERROU_PDF = threading.Lock(), threading.Lock()
+SUIVI = {}  # mise à jour en cours ou dernière mise à jour, par job
 EXPORT_PDF = Path(__file__).resolve().parents[1] / "exporters" / "catalogue_pdf" / "exporter.py"
 
 
@@ -139,6 +142,8 @@ def agir(etat, a):
                 o["principale"] = choix[0]
                 o["photos"].remove(choix[0])
                 o["photos"].insert(0, choix[0])
+    elif t == "catalogue":
+        etat.setdefault("catalogue", {}).update({p: bool(a.get("valeur")) for p in sel})
     elif t in ("ensemble", "ecart"):
         retirer(etat, sel)
         etat[t] += sel
@@ -249,24 +254,70 @@ def fiches(job):
     except SystemExit as e:  # clé Airtable absente
         raise RuntimeError(str(e)) from None
     liens = [(f, re.search(r"/photos/([0-9a-f-]{36})", f["notes"] or "")) for f in lues]
-    return [{"ref": f["sku"][len(job) + 1:], "titre": f["titre"] or "", "statut": f["statut"] or "",
+    return [{"ref": f["sku"][len(job) + 1:], "titre": f["titre"] or "", "statut": f["statut"] or "", "prix": f["prix"],
              "photo": m.group(1) if m else None} for f, m in liens]
 
 
-def a_appliquer(job):
-    """Vrai si la revue a changé depuis le dernier « Appliquer dans Immich » (ou s'il a eu des erreurs)."""
-    etat, fait = dossier(job) / "revue" / "etat.json", dossier(job) / "revue" / "applique.json"
-    if not etat.exists():
-        return False
-    return not fait.exists() or etat.stat().st_mtime > fait.stat().st_mtime or bool(json.loads(fait.read_text()).get("erreurs"))
+def version(job):
+    """Repère de la version de la revue : change à chaque action enregistrée."""
+    f = dossier(job) / "revue" / "etat.json"
+    return f.stat().st_mtime_ns if f.exists() else 0
 
 
-def catalogue_pdf(job):
-    """Régénère le brouillon du catalogue avec l'état actuel de la revue et d'Airtable, et rend le fichier."""
+def en_attente(job, fichier):
+    """Vrai si la revue a changé depuis la mise à jour notée dans ce fichier (ou si celle-ci a eu des erreurs)."""
+    f = dossier(job) / "revue" / fichier
+    fait = json.loads(f.read_text()) if f.exists() else {}
+    return fait.get("version") != version(job) or bool(fait.get("erreurs"))
+
+
+def noter(job, fichier, resultat):
+    (dossier(job) / "revue" / fichier).write_text(json.dumps(resultat, ensure_ascii=False))
+
+
+def lancer(script, job, *options, suivi):
+    """Lance un script du dossier worker en suivant sa sortie ; rend la liste des erreurs."""
+    env = os.environ | {"PATH": f"{Path.home()}/.local/bin:{os.environ.get('PATH', '')}"}  # pour trouver `claude`
+    p = subprocess.Popen([sys.executable, "-u", str(Path(__file__).with_name(script)), "--job", job, *options], env=env,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    lignes = []
+    for ligne in p.stdout:
+        lignes.append(ligne.strip())
+        suivi["etape"] = ligne.strip()
+    if p.wait():
+        return [x for x in lignes if "ÉCHEC" in x or "non envoyée" in x] or lignes[-1:] or [f"{script} : échec"]
+    return []
+
+
+def mettre_a_jour(job, creer_fiches, suivi):
+    """Immich, puis fiches manquantes, puis aperçus Airtable."""
+    try:
+        with VERROU:
+            v = version(job)
+            r = appliquer(lire_etat(job))
+            noter(job, "applique.json", r | {"version": v})
+        erreurs = [f"Immich : {e}" for e in r["erreurs"]]
+        if not erreurs:
+            if creer_fiches:
+                suivi["etape"] = "Création des fiches…"
+                erreurs += lancer("nouvelles_fiches.py", job, suivi=suivi)
+            suivi["etape"] = "Photos principales dans Airtable…"
+            erreurs += lancer("apercus_airtable.py", job, "--maj", suivi=suivi)
+            noter(job, "airtable.json", {"version": v, "erreurs": erreurs})
+        suivi["erreurs"] = erreurs
+    except Exception as e:  # noqa: BLE001
+        suivi["erreurs"] = [str(e)]
+    finally:
+        suivi["en_cours"] = False
+
+
+def catalogue_pdf(job, final=False):
+    """Régénère le catalogue avec l'état actuel de la revue et d'Airtable, et rend le fichier."""
     if not (dossier(job) / "revue" / "etat.json").exists():
         raise ValueError("job inconnu")
     with VERROU_PDF:
-        r = subprocess.run([sys.executable, str(EXPORT_PDF), "--job", job], capture_output=True, text=True, timeout=300)
+        r = subprocess.run([sys.executable, str(EXPORT_PDF), "--job", job, *(["--final", "--photos-verifiees"] if final else [])],
+                           capture_output=True, text=True, timeout=300)
         if r.returncode:
             raise RuntimeError((r.stderr.strip().splitlines() or ["échec de l'export"])[-1])
         return Path(r.stdout.strip().splitlines()[-1].split(" · ", 1)[1]).read_bytes()
@@ -296,7 +347,8 @@ class H(BaseHTTPRequestHandler):
             if m:
                 with VERROU:
                     e = lire_etat(m.group(1))
-                e = {k: v for k, v in e.items() if k != "historique"} | {"annulable": bool(e["historique"]), "a_appliquer": a_appliquer(m.group(1))}
+                e = {k: v for k, v in e.items() if k != "historique"} | {"annulable": bool(e["historique"]), "immich_en_attente": en_attente(m.group(1), "applique.json"),
+                                                                       "airtable_en_attente": en_attente(m.group(1), "airtable.json")}
                 try:
                     e["details"] = details(m.group(1))
                 except Exception:  # noqa: BLE001
@@ -305,9 +357,12 @@ class H(BaseHTTPRequestHandler):
             m = re.fullmatch(r"/api/([A-Z0-9-]+)/fiches", self.path)
             if m:
                 return self.envoyer(200, fiches(m.group(1)))
-            m = re.fullmatch(r"/job/([A-Z0-9-]+)/catalogue\.pdf", self.path)
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/suivi", self.path)
             if m:
-                return self.envoyer(200, catalogue_pdf(m.group(1)), "application/pdf")
+                return self.envoyer(200, SUIVI.get(m.group(1), {"en_cours": False}))
+            m = re.fullmatch(r"/job/([A-Z0-9-]+)/catalogue(-final)?\.pdf", self.path)
+            if m:
+                return self.envoyer(200, catalogue_pdf(m.group(1), bool(m.group(2))), "application/pdf")
             m = re.fullmatch(r"/v/([A-Z0-9-]+)/([0-9a-f-]{36})\.webp", self.path)
             if m:
                 f = dossier(m.group(1)) / "revue" / "v" / f"{m.group(2)}.webp"
@@ -345,7 +400,7 @@ class H(BaseHTTPRequestHandler):
                 with VERROU:
                     enregistrer_photo(m.group(1), m.group(2), str(a.get("legende", ""))[:2000], bool(a.get("releve")))
                 return self.envoyer(200, {"ok": True})
-            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|appliquer)", self.path)
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|maj)", self.path)
             if not m:
                 return self.envoyer(404, {"erreur": "introuvable"})
             job = m.group(1)
@@ -355,9 +410,11 @@ class H(BaseHTTPRequestHandler):
                     e = agir(e, a)
                     ecrire_etat(job, e)
                     return self.envoyer(200, {"ok": True})
-                r = appliquer(e)
-                (dossier(job) / "revue" / "applique.json").write_text(json.dumps(r, ensure_ascii=False))
-                return self.envoyer(200, r)
+                if SUIVI.get(job, {}).get("en_cours"):
+                    raise ValueError("une mise à jour est déjà en cours")
+                SUIVI[job] = {"en_cours": True, "etape": "Album et piles Immich…", "erreurs": []}
+            threading.Thread(target=mettre_a_jour, args=(job, bool(a.get("fiches")), SUIVI[job]), daemon=True).start()
+            return self.envoyer(200, {"ok": True})
         except Exception as e:  # noqa: BLE001
             self.envoyer(500, {"erreur": str(e)})
 

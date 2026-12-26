@@ -55,17 +55,28 @@ def lire_fiches(lot, export=None):
 
 
 def lire_etat(job):
-    return json.loads((JOBS / job / "revue" / "etat.json").read_text())
+    etat = json.loads((JOBS / job / "revue" / "etat.json").read_text())
+    legendes = JOBS / job / "revue" / "legendes.json"
+    if legendes.exists():
+        etat["releves"] = [p for p, v in json.loads(legendes.read_text()).items() if v.get("r")]
+    return etat
 
 
-def photos_objet(notes, etat, album):
-    """Photos de l'objet : principale en tête, limitées à l'album du lot. L'objet est retrouvé par le lien Immich des notes."""
+def au_catalogue(pid, etat):
+    """Choix fait dans la revue (étiquette « PDF ») ; par défaut tout sort, sauf les relevés (étiquettes, plaques)."""
+    return etat.get("catalogue", {}).get(pid, pid not in etat.get("releves", []))
+
+
+def photos_objet(notes, etat, album=None):
+    """Photos de l'objet à sortir : principale en tête, puis celles gardées au catalogue, dans l'ordre de la revue.
+
+    Limitées à l'album du lot s'il est donné. L'objet est retrouvé par le lien Immich des notes."""
     m = re.search(r"/photos/([0-9a-f-]{36})", notes or "")
     objet = next((o for o in etat["objets"] if m and m.group(1) in o["photos"]), None)
     if not objet:
         return []
-    ids = [objet["principale"]] + [p for p in objet["photos"] if p != objet["principale"]]
-    return [p for p in ids if p in album]
+    ids = [objet["principale"]] + [p for p in objet["photos"] if p != objet["principale"] and au_catalogue(p, etat)]
+    return [p for p in ids if album is None or p in album]
 
 
 def photo_propre(pid):

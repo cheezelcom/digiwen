@@ -4,7 +4,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Lot SAM-STMARTIN-01 (vide maison chez Sam, Saint-Martin)
 
-- **39 objets**, SKU `SAM-STMARTIN-01-001` à `-039`, statut « À compléter ».
+- **40 objets**, SKU `SAM-STMARTIN-01-001` à `-040`, tous « Prêt » avec un prix validé (1 814 €, 26/12).
 - Correspondance objet → SKU : `jobs/SAM-STMARTIN-01/revue/sku.json` (le numéro d'objet de l'outil de revue ≠ SKU).
 - Les fiches obsolètes ont été supprimées d'Airtable. Les doublons d'objets et de photos ont été passés en écart (rien n'a été supprimé dans Immich).
 - Les piles Immich sont propres : une pile par objet de 2 photos ou plus, sans photo écartée ni hors du lot. La clé API a désormais `stack.delete`.
@@ -32,10 +32,11 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - Validation des prix : interface Airtable « Digiwen — Validation » (page `pagjb2ia0nSyVn4Iu`, fiche par fiche) et vue grille « Validation des prix » (`viwuVuESs55dBHRG8`). Le champ « Aperçu » contient la photo principale des 39 objets depuis le 24/12 (`worker/apercus_airtable.py`, relançable : ignore les fiches déjà illustrées ; pour changer une photo, vider « Aperçu » puis relancer). Le champ « Commentaires » (`fldlm2EjzuLROTd1R`) est réservé à Ben : le lire avant de corriger une fiche, ne jamais l’écraser ni le reprendre dans les sorties.
 - Outil de revue : http://10.0.0.1:8790/job/SAM-STMARTIN-01/ (service systemd `digiwen-revue`).
 - PDF : http://10.0.0.1:8790/job/SAM-STMARTIN-01/catalogue.pdf régénère et ouvre le brouillon (lien en haut de l'outil de revue ; il faut `reportlab` pour le Python du service).
-- **Principales à revoir (24/12)** : dans l'outil de revue, « ★ Principale » ne vidait pas la sélection, si bien que les choix suivants étaient perdus tout en affichant « Enregistré ». Corrigé. Ben doit vérifier les ★ du lot, puis lancer `worker/apercus_airtable.py --job SAM-STMARTIN-01 --maj` (remplace seulement les aperçus dont la principale a changé).
-- **Outil de revue refondu (24/12)** : liste des objets à gauche (miniature, titre et réf. Airtable, recherche), glisser-déposer vers un objet ou à une place précise, ★ / ✕ / ⤢ directement sur chaque photo, barre d'actions affichée seulement avec une sélection, « Annuler » après chaque action. La principale est toujours en tête ; l'étiquette « PDF » marque les 4 photos du catalogue. « Appliquer dans Immich » passe à « Immich à jour » quand il n'y a rien à envoyer. Une fiche est reliée à son objet par la photo du lien Immich de ses Notes : si cette photo est écartée ou déplacée, la fiche suit la photo ; l'outil signale les fiches sans objet.
-- **Nouveaux objets** : `worker/nouvelles_fiches.py --job SAM-STMARTIN-01` crée la fiche des objets de la revue qui n'en ont pas (identification, estimation, SKU suivant, photo), statut « À compléter », Prix vide. « Appliquer dans Immich » d'abord ; `--essai` pour voir la liste. Au 24/12, à lancer pour le lot de pots plastique ajouté par Ben (il sera `-040` si c'est le seul nouvel objet).
-- Le 24/12 à 16 h 37, aucun « Aperçu » n'avait encore été remplacé dans Airtable : `apercus_airtable.py --maj` reste à lancer ou à vérifier.
+- **Outil de revue refondu (24/12)** : liste des objets à gauche (miniature, titre et réf. Airtable, recherche), glisser-déposer vers un objet ou à une place précise, ★ / ✕ / ⤢ directement sur chaque photo, barre d'actions affichée seulement avec une sélection, « Annuler » après chaque action. La principale est toujours en tête ; l'étiquette « PDF » se clique pour retirer ou remettre une photo au catalogue. Une fiche est reliée à son objet par la photo du lien Immich de ses Notes : si cette photo est écartée ou déplacée, la fiche suit la photo ; l'outil signale les fiches sans objet.
+- **Nouveaux objets** : `worker/nouvelles_fiches.py --job SAM-STMARTIN-01` crée la fiche des objets de la revue qui n'en ont pas (identification, estimation, SKU suivant, photo), statut « À compléter », Prix vide. Lancé par « Mettre à jour » ; à la main, `--essai` pour voir la liste. Utilisé le 24/12 pour le lot de pots plastique (`-040`, 15 €, validé par Ben).
+- Principales corrigées par Ben le 24/12 et aperçus Airtable remplacés pour 003, 009, 011 et 017 (`apercus_airtable.py --maj`).
+- **Sortie alignée sur la revue (26/12)** : le PDF ne prenait que 4 photos par objet ; il prend maintenant toutes celles marquées « PDF » dans la revue (tout par défaut, sauf les relevés). Choix enregistré dans `etat.json` (`catalogue`). Le brouillon signale les photos absentes de l'album ; la version finale s'arrête s'il y en a.
+- **Parcours dans l'outil de revue** : trier, « Mettre à jour » (album et piles Immich, fiches manquantes, aperçus Airtable), valider les prix, « Catalogue » (reste à faire, brouillon, version finale). Plus de commande à taper. La création de fiches lance `claude` depuis le service `digiwen-revue` : à vérifier en réel.
 - Doublons : bouton « Doublons » de l'outil de revue (`worker/doublons.py`, trois sensibilités). Il n'affiche que les objets concernés, prises presque identiques déjà sélectionnées ; Ben vérifie puis clique « Écarter la sélection ». Principales et photos légendées ou « relevé » jamais proposées. Seuils réglés sur des photos d'exemple, à ajuster sur le lot réel. Une photo écartée ne sort plus dans le PDF.
 - Données : `/srv/data/digiwen/capture/digiwen/jobs/SAM-STMARTIN-01/` (`revue/etat.json`, `legendes.json`, `identification/`, `prix/`).
 - Clone git sur paprika : `/workspace/projects/digiwen` (depuis le 23/12 ; ancienne copie gardée dans `digiwen.old-20261223`). On y développe, teste et pousse.
@@ -51,6 +52,6 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 ## Étapes suivantes
 
 1. Ben valide les prix (champ Prix, puis statut « Prêt »). Fait le 24/12 : les 39 fiches sont « Prêt » avec un prix validé (1 819 €). Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
-2. Lancer le brouillon du catalogue PDF sur paprika, contrôler les photos, puis produire la version finale (aucune publication sans l'accord de Ben).
+2. Contrôler de nouveau les photos du brouillon (il en contient plus depuis le 26/12), puis créer la version finale depuis « Catalogue » (aucune publication sans l'accord de Ben).
 3. Export Facebook, une fois décidée la remise en ligne de catalogue.digiwen.com.
 4. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.

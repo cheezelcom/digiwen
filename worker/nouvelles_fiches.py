@@ -6,7 +6,7 @@ fiche avec la référence suivante du lot et la photo principale. Une identifica
 mêmes photos est réutilisée. Le lot et le propriétaire sont repris des fiches existantes. La fiche reste « À compléter » et
 « Prix » reste vide : c'est Ben qui valide. Les fiches existantes ne sont jamais modifiées.
 
-Avant : « Appliquer dans Immich » dans l'outil de revue, pour que les photos soient dans l'album du lot.
+Lancé par « Mettre à jour » dans l'outil de revue, après l'ajout des photos à l'album du lot. Utilisable aussi à la main.
 Usage : python3 worker/nouvelles_fiches.py --job SAM-STMARTIN-01 [--objets 47] [--essai]
 """
 import argparse, io, json, re, sys, urllib.request
@@ -104,7 +104,7 @@ def main():
         return print("Tous les objets ont une fiche.")
     album = {x["id"] for x in album_assets(etat["album"])}
     if absents := [o["num"] for o in nouveaux if not set(o["photos"]) <= album]:
-        sys.exit(f"Objet(s) {', '.join(map(str, absents))} : photos absentes de l'album. Clique d'abord « Appliquer dans Immich ».")
+        sys.exit(f"Objet(s) {', '.join(map(str, absents))} : photos absentes de l'album. Clique d'abord « Mettre à jour » dans l'outil de revue.")
     suivant = max(int(f["sku"].rsplit("-", 1)[1]) for f in fiches) + 1
     if a.essai:
         for i, o in enumerate(nouveaux):

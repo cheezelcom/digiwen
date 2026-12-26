@@ -4,7 +4,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Lot SAM-STMARTIN-01 (vide maison chez Sam, Saint-Martin)
 
-- **40 objets**, SKU `SAM-STMARTIN-01-001` à `-040`, tous « Prêt » avec un prix validé (1 834 €, 26/12).
+- **40 objets**, SKU `SAM-STMARTIN-01-001` à `-040`, tous « Prêt » avec un prix validé (1 814 €, 26/12).
 - Correspondance objet → SKU : `jobs/SAM-STMARTIN-01/revue/sku.json` (le numéro d'objet de l'outil de revue ≠ SKU).
 - Les fiches obsolètes ont été supprimées d'Airtable. Les doublons d'objets et de photos ont été passés en écart (rien n'a été supprimé dans Immich).
 - Les piles Immich sont propres : une pile par objet de 2 photos ou plus, sans photo écartée ni hors du lot. La clé API a désormais `stack.delete`.

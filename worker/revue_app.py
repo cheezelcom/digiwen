@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Outil de revue des lots, étape 1 : regrouper les photos en objets, revoir, valider.
+"""Outil de revue des lots : regrouper les photos en objets (étape 1), les décrire (étape 2), fixer prix et
+conditions (étape 3) ; revoir et valider chaque fois.
 
 - accueil : les lots et leur avancement ; « Nouveau lot » part d'un album ou d'un dossier Immich (lots.py), propose un
   regroupement et contrôle les photos (visages, textes sensibles, doublons, flous : analyser_lot.py)
@@ -7,23 +8,33 @@
 - un objet validé est enregistré tout seul dans Immich et Airtable (synchro.py), et le reste : les corrections suivantes
   sont enregistrées de la même façon, sans nouvelle validation
 - un seul numéro par objet, donné au regroupement et jamais réutilisé : objet 7 = fiche <LOT>-007
+- un objet validé peut être décrit : Claude propose titre, état, caractéristiques et texte (identifier.py), Ben corrige et
+  valide, et la fiche Airtable est remplie (description.py). Rien n'est généré sans un clic : c'est le forfait de Ben
+- prix (facultatif), conditions et précisions s'écrivent directement dans la fiche ; « Prêt » la fait entrer dans la version
+  finale du catalogue (prix.py). Une estimation, au clic, ne remplit que « Prix estimé » (estimer_prix.py)
 - l'état est écrit à chaque action dans jobs/<job>/revue/etat.json, avec l'historique pour « Annuler »
 - une photo sensible ne sort pas sans accord explicite ; une principale sensible bloque la validation
+- « Ventes » suit offres, réservations, ventes et sommes dues aux propriétaires, pour tous les lots (ventes.py)
 - « Catalogue » : reste à faire, brouillon et version finale (exporters/catalogue_pdf). Rien n'est publié.
 
 Service : python3 worker/revue_app.py --bind 10.0.0.1 --port 8790   (VPN uniquement)
 """
-import argparse, copy, io, json, re, shutil, subprocess, sys, threading, time
+import argparse, copy, io, json, os, re, shutil, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from PIL import Image
 
 import analyser_lot
+import description
 import doublons
+import estimer_prix
 import fiches_lot
+import identifier
 import lots
+import prix
 import synchro
+import ventes
 from fiches_lot import JOBS
 from publier_lot import api as immich
 from regrouper import NIVEAUX
@@ -31,6 +42,9 @@ from regrouper import NIVEAUX
 VERROU, VERROU_PDF = threading.Lock(), threading.Lock()
 TRAVAUX = {}  # préparation ou contrôle en cours, ou le dernier, par job
 ENVOIS = {}  # enregistrement automatique : {"en_cours": bool, "erreurs": {réf. : message}}, par job
+GENERATIONS, FILE = {}, []  # suivi par job puis clé (réf., ou « p » + réf. pour un prix) : {"etat": "attente" | "cours" | "erreur"}
+PARALLELE = 2
+ECHECS = []  # échecs de génération à la suite
 EXPORT_PDF = Path(__file__).resolve().parents[1] / "exporters" / "catalogue_pdf" / "exporter.py"
 
 
@@ -251,7 +265,10 @@ def fiches(job):
     with VERROU:
         relier(job, lire_etat(job), lues)
         planifier(job)
-    return [{"ref": fiches_lot.numero(f), "id": f["id"], "titre": f["titre"] or "", "statut": f["statut"] or "", "prix": f["prix"]}
+    return [{"ref": fiches_lot.numero(f), "id": f["id"], "titre": f["titre"] or "", "statut": f["statut"] or "", "prix": f["prix"],
+             "decrite": bool(f["description"]), "champs": description.de_fiche(f), "etiquette": f["etiquette"] or "",
+             "estime": f["estime"], "estimation": f["estimation"] or "", "conditions": f["conditions"],
+             "precisions": f["precisions"] or "", "alertes": prix.alertes(f)}
             for f in lues if f["statut"] != "Retiré"]
 
 
@@ -345,6 +362,104 @@ def completer(job):
     travailler(job, "Nouvelles photos", tache)
 
 
+def generer(job, refs, precision="", quoi="description"):
+    """Met en file la description ou l'estimation d'objets validés. Le résultat remplace le précédent."""
+    with VERROU:
+        objets = {o["ref"]: o for o in lire_etat(job)["objets"] if o.get("valide")}
+        suivi = GENERATIONS.setdefault(job, {})
+        for ref in refs:
+            if ref not in objets:
+                raise ValueError(f"valide d'abord les photos de l'objet {ref:03d}")
+            cle = f"p{ref}" if quoi == "prix" else str(ref)
+            if suivi.get(cle, {}).get("etat") not in ("attente", "cours"):
+                suivi[cle] = {"etat": "attente"}
+                FILE.append((job, cle, precision))
+        actifs = sum(v["etat"] == "cours" for lot in GENERATIONS.values() for v in lot.values())
+        for _ in range(min(PARALLELE - actifs, len(FILE))):
+            prendre()
+
+
+def prendre():
+    """Lance la génération suivante. À appeler avec VERROU."""
+    if FILE:
+        job, cle, precision = FILE.pop(0)
+        GENERATIONS[job][cle] = {"etat": "cours"}
+        threading.Thread(target=executer, args=(job, cle, precision), daemon=True).start()
+
+
+def vider_file(raison=None):
+    """Retire les objets en attente. À appeler avec VERROU."""
+    for job, cle, _ in FILE:
+        GENERATIONS[job].pop(cle) if raison is None else GENERATIONS[job].update({cle: {"etat": "erreur", "message": raison}})
+    FILE.clear()
+
+
+def executer(job, cle, precision):
+    ref = int(cle.lstrip("p"))
+    try:
+        with VERROU:
+            objet = next((o for o in lire_etat(job)["objets"] if o["ref"] == ref), None)
+        if not objet:
+            raise ValueError("cet objet n'existe plus")
+        if cle.startswith("p"):
+            estimer_prix.estimer(job, objet, fiche_de(job, ref))
+        else:
+            decrire(job, objet, precision)
+        with VERROU:
+            GENERATIONS[job].pop(cle, None)
+            ECHECS.clear()
+            prendre()
+    except (Exception, SystemExit) as e:  # noqa: BLE001
+        with VERROU:
+            GENERATIONS[job][cle] = {"etat": "erreur", "message": synchro.message(e)}
+            ECHECS.append(cle)
+            if len(ECHECS) >= 2:  # le plus souvent la limite du forfait : les suivants échoueraient aussi
+                vider_file("arrêté après deux échecs de suite : " + synchro.message(e))
+                ECHECS.clear()
+            prendre()
+
+
+def decrire(job, objet, precision):
+    titre = objet.get("titre")
+    dit = "\n".join(x for x in (f"Titre provisoire : {titre}" if titre else "", precision) if x)
+    entree = description.de_generation(identifier.identifier(job, objet, dit), objet) | {"precision": precision}
+    with VERROU:
+        description.noter(job, objet["ref"], entree)
+
+
+def fiche_de(job, ref):
+    fiche = next((f for f in fiches_lot.lire_fiches(job) if fiches_lot.numero(f) == ref), None)
+    if not fiche:
+        raise ValueError("la fiche Airtable n'est pas encore créée : attends « Enregistré »")
+    return fiche
+
+
+def modifier_description(job, a):
+    """Correction d'un champ, validation ou abandon d'une proposition."""
+    ref, quoi = a.get("ref"), a.get("type")
+    with VERROU:
+        entree = description.lire(job).get(str(ref))
+        objet = next((o for o in lire_etat(job)["objets"] if o.get("ref") == ref), None)
+        if not objet:
+            raise ValueError("cet objet n'existe plus : recharge la page")
+        if quoi == "abandonner":
+            return description.noter(job, ref, None)
+        if quoi == "champ" and entree:
+            entree["champs"] |= description.propre(a.get("champs", {}))
+            return description.noter(job, ref, entree)
+    fiche = fiche_de(job, ref)
+    if quoi == "champ" and not fiche["description"]:  # saisie à la main, sans génération
+        with VERROU:
+            return description.noter(job, ref, {"champs": {"titre": fiche["titre"], "etat": "used"} | description.propre(a.get("champs", {}))})
+    if quoi == "champ":
+        return description.envoyer(fiche, description.ecrire_fiche(fiche, description.propre(a.get("champs", {}))))
+    if quoi != "valider" or not entree:
+        raise ValueError("aucune proposition à valider")
+    description.valider(fiche, entree, objet)
+    with VERROU:
+        description.noter(job, ref, None)
+
+
 def resume(job):
     """Ligne d'un lot sur l'accueil."""
     r = {"job": job, "travail": TRAVAUX.get(job), "pret": (dossier(job) / "revue" / "etat.json").exists()}
@@ -374,6 +489,8 @@ def etat_public(job):
     return {k: v for k, v in e.items() if k != "historique"} | {
         "objets": objets, "annulable": bool(e["historique"]), "details": d, "envoi": {**suivi, "restant": len(attente)},
         "analyse": {p: v for p, v in controlees.items() if v}, "non_controle": analyse["absents"],
+        "propositions": {ref: v | {"alertes": description.alertes(v["champs"])} for ref, v in description.lire(job).items()},
+        "generation": GENERATIONS.get(job, {}),
         "a_controler": sum(p not in controlees for o in e["objets"] for p in o["photos"])}
 
 
@@ -413,6 +530,10 @@ class H(BaseHTTPRequestHandler):
                 noms = sorted((p.name for p in JOBS.iterdir() if any((p / f).exists() for f in ("propositions.json", "lot.json"))),
                               reverse=True)
                 return self.envoyer(200, [resume(j) for j in noms])
+            if self.path.split("?")[0] == "/ventes":
+                return self.envoyer(200, page("ventes.html"), "text/html")
+            if self.path == "/api/ventes":
+                return self.envoyer(200, ventes.lire())
             if self.path == "/api/sources":
                 return self.envoyer(200, lots.sources())
             m = re.fullmatch(r"/vignette/([0-9a-f-]{36})\.webp", self.path)
@@ -425,7 +546,7 @@ class H(BaseHTTPRequestHandler):
             if m:
                 job, quoi = m.groups()
                 if quoi == "suivi":
-                    return self.envoyer(200, {"travail": TRAVAUX.get(job), "envoi": ENVOIS.get(job)})
+                    return self.envoyer(200, {"travail": TRAVAUX.get(job), "envoi": ENVOIS.get(job), "generation": GENERATIONS.get(job, {})})
                 return self.envoyer(200, etat_public(job) if quoi == "etat" else fiches(job))
             m = re.fullmatch(r"/job/([A-Z0-9-]+)/catalogue(-final)?\.pdf", self.path)
             if m:
@@ -469,12 +590,25 @@ class H(BaseHTTPRequestHandler):
                 lots.creer(job, a.get("source") or {}, a.get("proprietaire") or {})
                 preparer(job, a.get("niveau", "normal"))
                 return self.envoyer(200, {"ok": True})
-            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|reessayer|completer|preparer|retirer)", self.path)
+            if self.path == "/api/ventes":
+                ventes.agir(a)
+                return self.envoyer(200, ventes.lire())
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|reessayer|completer|preparer|retirer|generer|arreter|description|prix)", self.path)
             if not m:
                 return self.envoyer(404, {"erreur": "introuvable"})
             job, quoi = m.groups()
             if quoi == "completer":
                 completer(job)
+            elif quoi == "generer":
+                generer(job, [int(x) for x in a.get("refs", [])], str(a.get("precision", ""))[:1000], a.get("quoi"))
+            elif quoi == "arreter":
+                with VERROU:
+                    vider_file()
+            elif quoi == "description":
+                modifier_description(job, a)
+            elif quoi == "prix":
+                fiches_vues = {fiches_lot.numero(f): f for f in fiches_lot.lire_fiches(job)}
+                return self.envoyer(200, {"ok": True, "n": prix.modifier(fiches_vues, a.get("ref"), a)})
             elif quoi == "preparer":
                 preparer(job, a.get("niveau", "normal"))
             elif quoi == "retirer":
@@ -499,4 +633,5 @@ if __name__ == "__main__":
     ap.add_argument("--bind", default="10.0.0.1")
     ap.add_argument("--port", type=int, default=8790)
     a = ap.parse_args()
+    os.environ["PATH"] = f"{Path.home()}/.local/bin:{os.environ.get('PATH', '')}"  # pour trouver `claude` depuis le service
     ThreadingHTTPServer((a.bind, a.port), H).serve_forever()

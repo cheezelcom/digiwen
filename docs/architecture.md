@@ -62,11 +62,24 @@ Chaque photo d'un import reçoit une **destination**. La liste est **ouverte et 
 
 ## Parcours en trois étapes (26/12/2026)
 
-Logique voulue par Ben : (1) regrouper, (2) décrire, (3) prix et conditions, chaque étape étant revue puis validée. L'étape 1 est faite ; elle fixe des règles pour les suivantes :
+Logique voulue par Ben : (1) regrouper, (2) décrire, (3) prix et conditions, chaque étape étant revue puis validée. Les trois étapes sont faites, avec ces règles :
 
 - **Un seul numéro par objet**, donné au regroupement et jamais réutilisé : objet 7 = SKU `<LOT>-007`. Dans `etat.json`, `ref` est ce numéro ; `num`, égal à `ref` sauf dans SAM-STMARTIN-01, nomme les fichiers d'identification et de prix.
 - **Objet par objet** : un objet validé avance sans attendre le reste du lot.
 - **Corriger sur place** : un objet validé le reste ; `synchro.py` compare ce qui est enregistré (`synchro.json`) à la revue et n'envoie que les différences.
 - **Photos sensibles** : signalées dès le regroupement (`analyse.json`), elles ne sortent pas sans accord explicite, et une principale sensible bloque la validation. C'est une aide : le contrôle à l'œil du brouillon reste obligatoire.
-- **Airtable** reste la référence des fiches. L'outil n'y écrit que : création (« À compléter », sans prix), photo principale, pile, titre saisi dans l'outil, et « Retiré » à la demande pour une fiche sans objet.
-- **Prix facultatif** : une fiche « Prêt » sans prix sort avec « Prix sur demande ».
+- **Airtable** reste la référence des fiches. L'outil n'y écrit que : création (« À compléter », sans prix), photo principale, pile, titre saisi dans l'outil, description validée ou corrigée dans l'outil, prix, conditions et statut choisis par Ben à l'étape 3, estimation, suivi des ventes, et « Retiré » à la demande pour une fiche sans objet.
+- **Description** : une proposition attend dans `descriptions.json` et n'est écrite dans Airtable qu'à la validation. Ensuite la fiche fait foi, chaque correction y est écrite champ par champ. Deux générations en parallèle au plus ; deux échecs de suite vident la file (limite du forfait).
+- **Prix facultatif** : une fiche « Prêt » sans prix sort avec « Prix sur demande ». « Prix » n'est écrit que par une saisie ou un clic de Ben ; une estimation ne remplit que « Prix estimé » et « Estimation prix ».
+- **Conditions** : champs « Conditions » (Retrait sur place, Livraison possible, Prix négociable, Vendu en lot) et « Précisions de vente » (texte publié, contrôlé comme la description). Repris dans le catalogue.
+- **« Prêt »** exige une description validée.
+
+## Ventes (26/12/2026)
+
+Onglet « Ventes » (`/ventes`), pour tous les lots. Le prix et les conditions décrivent l'objet et restent sur sa fiche ; le suivi commercial est à part, dans deux tables Airtable : **Contacts** (`tblsXyr8SlQWTtPgo`) et **Ventes** (`tblfNTAGFtV1u8Sd9`), une ligne par offre, qui devient réservation puis vente.
+
+- Un objet n'a qu'une réservation ou vente à la fois ; plusieurs offres sont possibles.
+- « Vendu » passe la fiche à « Vendu » (elle sort du catalogue final) ; annuler la vente la remet à « Prêt ». « Prix » ne change pas : le montant réel est sur la vente. Un objet réservé reste dans le catalogue.
+- La commission (part gardée par Ben) est réglée par propriétaire et copiée sur la vente quand elle est conclue : la changer ne modifie pas les ventes passées. Sans commission, aucune somme due n'est calculée.
+- « Reversé » note un versement, l'outil ne paie rien. Une vente reversée ne se modifie plus sans annuler le reversement.
+- Contacts et ventes ne sortent jamais dans les catalogues ou annonces.

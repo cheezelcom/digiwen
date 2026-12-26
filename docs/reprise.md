@@ -4,7 +4,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Lot SAM-STMARTIN-01 (vide maison chez Sam, Saint-Martin)
 
-- **40 objets**, SKU `SAM-STMARTIN-01-001` à `-040` ; 39 « Prêt », `-040` « À compléter ».
+- **40 objets**, SKU `SAM-STMARTIN-01-001` à `-040`, tous « Prêt » avec un prix validé (1 834 €, 26/12).
 - Correspondance objet → SKU : `jobs/SAM-STMARTIN-01/revue/sku.json` (le numéro d'objet de l'outil de revue ≠ SKU).
 - Les fiches obsolètes ont été supprimées d'Airtable. Les doublons d'objets et de photos ont été passés en écart (rien n'a été supprimé dans Immich).
 - Les piles Immich sont propres : une pile par objet de 2 photos ou plus, sans photo écartée ni hors du lot. La clé API a désormais `stack.delete`.
@@ -33,8 +33,8 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - Outil de revue : http://10.0.0.1:8790/job/SAM-STMARTIN-01/ (service systemd `digiwen-revue`).
 - PDF : http://10.0.0.1:8790/job/SAM-STMARTIN-01/catalogue.pdf régénère et ouvre le brouillon (lien en haut de l'outil de revue ; il faut `reportlab` pour le Python du service).
 - **Outil de revue refondu (24/12)** : liste des objets à gauche (miniature, titre et réf. Airtable, recherche), glisser-déposer vers un objet ou à une place précise, ★ / ✕ / ⤢ directement sur chaque photo, barre d'actions affichée seulement avec une sélection, « Annuler » après chaque action. La principale est toujours en tête ; l'étiquette « PDF » marque les 4 photos du catalogue. « Appliquer dans Immich » passe à « Immich à jour » quand il n'y a rien à envoyer. Une fiche est reliée à son objet par la photo du lien Immich de ses Notes : si cette photo est écartée ou déplacée, la fiche suit la photo ; l'outil signale les fiches sans objet.
-- **Nouveaux objets** : `worker/nouvelles_fiches.py --job SAM-STMARTIN-01` crée la fiche des objets de la revue qui n'en ont pas (identification, estimation, SKU suivant, photo), statut « À compléter », Prix vide. « Appliquer dans Immich » d'abord ; `--essai` pour voir la liste. Utilisé le 24/12 pour le lot de pots plastique (`-040`, 15 € estimés, en attente de validation par Ben).
-- Principales corrigées par Ben le 24/12 et aperçus Airtable remplacés pour 003, 009, 011 et 017 (`apercus_airtable.py --maj`). Lot : 40 fiches, dont 39 « Prêt » (1 819 €).
+- **Nouveaux objets** : `worker/nouvelles_fiches.py --job SAM-STMARTIN-01` crée la fiche des objets de la revue qui n'en ont pas (identification, estimation, SKU suivant, photo), statut « À compléter », Prix vide. « Appliquer dans Immich » d'abord ; `--essai` pour voir la liste. Utilisé le 24/12 pour le lot de pots plastique (`-040`, 15 €, validé par Ben).
+- Principales corrigées par Ben le 24/12 et aperçus Airtable remplacés pour 003, 009, 011 et 017 (`apercus_airtable.py --maj`).
 - Doublons : bouton « Doublons » de l'outil de revue (`worker/doublons.py`, trois sensibilités). Il n'affiche que les objets concernés, prises presque identiques déjà sélectionnées ; Ben vérifie puis clique « Écarter la sélection ». Principales et photos légendées ou « relevé » jamais proposées. Seuils réglés sur des photos d'exemple, à ajuster sur le lot réel. Une photo écartée ne sort plus dans le PDF.
 - Données : `/srv/data/digiwen/capture/digiwen/jobs/SAM-STMARTIN-01/` (`revue/etat.json`, `legendes.json`, `identification/`, `prix/`).
 - Clone git sur paprika : `/workspace/projects/digiwen` (depuis le 23/12 ; ancienne copie gardée dans `digiwen.old-20261223`). On y développe, teste et pousse.
@@ -50,6 +50,6 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 ## Étapes suivantes
 
 1. Ben valide les prix (champ Prix, puis statut « Prêt »). Fait le 24/12 : les 39 fiches sont « Prêt » avec un prix validé (1 819 €). Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
-2. Lancer le brouillon du catalogue PDF sur paprika, contrôler les photos, puis produire la version finale (aucune publication sans l'accord de Ben).
+2. Photos du brouillon validées par Ben (26/12). Produire la version finale sur paprika : `exporter.py --final --photos-verifiees` (aucune publication sans l'accord de Ben).
 3. Export Facebook, une fois décidée la remise en ligne de catalogue.digiwen.com.
 4. Plus tard : spécification du mode « vide maison » (M0), filtre de contenu sensible, Immich ML sur tomato, MCP, contexte vocal.

@@ -4,14 +4,17 @@
 Pour chaque objet : lance `claude -p` (forfait de Ben, outils Read, WebSearch, WebFetch) avec la fiche
 identification/<num>.json et la photo principale, cherche des annonces ou ventes d'occasion comparables
 (Leboncoin, eBay, Selency, Le Bon Coin Pro, sites d'enchères…) et enregistre le résultat dans
-jobs/<job>/prix/<num>.json. Ben valide ou corrige ensuite le prix dans Airtable : rien n'est publié.
+jobs/<job>/prix/<num>.json, puis dans « Prix estimé » et « Estimation prix » si la fiche n'a pas encore d'estimation. Ben valide ou corrige ensuite le prix dans Airtable : rien n'est publié.
 
 Usage : python3 worker/estimer_prix.py --job SAM-STMARTIN-01 [--objets 1,2,3]
 """
 import argparse, json, subprocess
-from pathlib import Path
 
-JOBS = Path("/srv/data/digiwen/capture/digiwen/jobs")
+from apercus_airtable import appeler
+from fiches_lot import AIRTABLE, BASE, CHAMPS, JOBS, TABLE, cle_airtable, lire_etat, lire_fiches, objet_de
+from identifier import reponse
+
+ESTIMATION = "flddsrSCQVIwj6qvM"
 
 CONSIGNE = """Tu estimes le prix de vente d'occasion, en France, d'un objet issu d'un vide-maison (vente entre
 particuliers, objet vendu en l'état, à récupérer sur place dans le Gard / l'Ardèche).
@@ -36,9 +39,18 @@ Réponds UNIQUEMENT par un objet JSON, sans texte autour :
 Prix en euros, nombres entiers."""
 
 
-def json_de(texte):
-    debut, fin = texte.find("{"), texte.rfind("}")
-    return json.loads(texte[debut:fin + 1])
+def texte_estimation(p):
+    bas, haut = p["fourchette"]
+    lignes = [f"Fourchette : {bas}–{haut} € · confiance {p.get('confiance', 'basse')}"]
+    if p.get("prix_neuf_indicatif"):
+        lignes.append(f"Prix neuf indicatif : {p['prix_neuf_indicatif']} €")
+    lignes += ["", p.get("justification", "")]
+    if p.get("conseil_vente"):
+        lignes += ["", f"Conseil : {p['conseil_vente']}"]
+    if p.get("comparables"):
+        lignes += ["", "Comparables :"] + [f"- {c.get('titre', '')} : {c.get('prix', '?')} € ({c.get('site', '')}) {c.get('url', '')}"
+                                          for c in p["comparables"]]
+    return "\n".join(lignes)
 
 
 def estimer(job, num):
@@ -50,7 +62,7 @@ def estimer(job, num):
     r = subprocess.run(["claude", "-p", consigne, "--output-format", "json", "--max-turns", "30",
                         "--allowedTools", "Read,WebSearch,WebFetch", "--disallowedTools", "Bash,Write,Edit"],
                        cwd=travail, capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL)
-    res = json_de(json.loads(r.stdout).get("result", ""))
+    res = reponse(r)
     res["_objet"] = num
     sortie = JOBS / job / "prix"
     sortie.mkdir(exist_ok=True)
@@ -63,13 +75,17 @@ def main():
     ap.add_argument("--job", required=True)
     ap.add_argument("--objets", help="numéros séparés par des virgules (défaut : tous les objets du lot)")
     a = ap.parse_args()
-    etat = json.loads((JOBS / a.job / "revue" / "etat.json").read_text())
+    etat, cle = lire_etat(a.job), cle_airtable()
+    fiches = {o["num"]: f for f in lire_fiches(a.job) if (o := objet_de(f, etat))}
     nums = sorted(o["num"] for o in etat["objets"])
     if a.objets:
         nums = [n for n in nums if n in {int(x) for x in a.objets.split(",")}]
     for n in nums:
         try:
             res = estimer(a.job, n)
+            if n in fiches and fiches[n]["estime"] is None:
+                champs = {CHAMPS["estime"]: res["prix_propose"], ESTIMATION: texte_estimation(res)}
+                appeler(cle, f"{AIRTABLE}/{BASE}/{TABLE}/{fiches[n]['id']}", {"fields": champs}, "PATCH")
             print(f"{n:03d} · {res.get('prix_propose')} € ({res.get('fourchette')}) · confiance {res.get('confiance')} · "
                   f"{len(res.get('comparables', []))} comparable(s)", flush=True)
         except Exception as e:  # noqa: BLE001

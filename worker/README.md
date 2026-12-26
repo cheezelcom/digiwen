@@ -10,7 +10,7 @@ Déploiement (provisoire) : l'archive `build/catalogue_*.zip` est envoyée sur `
 
 À venir : création des fiches Airtable depuis le manifest (aujourd'hui faite via le connecteur), lecture des étiquettes.
 
-## Outil de revue (étape 1 : regrouper, revoir, valider)
+## Outil de revue (étapes 1 et 2)
 
 | Fichier | Rôle |
 |---|---|
@@ -19,7 +19,8 @@ Déploiement (provisoire) : l'archive `build/catalogue_*.zip` est envoyée sur `
 | `regrouper.py` | proposition d'objets : piles existantes, heure, ressemblance, GPS |
 | `analyser_lot.py` | visages, textes sensibles, doublons, photos floues |
 | `synchro.py` | enregistre chaque objet validé dans Immich (album, pile) et Airtable (fiche, photo) |
-| `completer_fiches.py` | en attendant l'étape 2 : identification et estimation des fiches vides |
+| `description.py`, `identifier.py` | étape 2 : proposition de description (Claude), puis fiche Airtable après validation |
+| `estimer_prix.py` | estimation des prix, en ligne de commande en attendant l'étape 3 |
 
 ## apercus_airtable.py — photos dans Airtable
 Ajoute la photo principale de chaque objet dans le champ « Aperçu ». Relançable : les fiches déjà illustrées sont ignorées, sauf avec `--maj`, qui remplace celles dont la principale a changé.

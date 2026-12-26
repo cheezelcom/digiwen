@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Outil de revue des lots : regrouper les photos en objets (étape 1), les décrire (étape 2) ; revoir et valider chaque fois.
+"""Outil de revue des lots : regrouper les photos en objets (étape 1), les décrire (étape 2), fixer prix et
+conditions (étape 3) ; revoir et valider chaque fois.
 
 - accueil : les lots et leur avancement ; « Nouveau lot » part d'un album ou d'un dossier Immich (lots.py), propose un
   regroupement et contrôle les photos (visages, textes sensibles, doublons, flous : analyser_lot.py)
@@ -9,6 +10,8 @@
 - un seul numéro par objet, donné au regroupement et jamais réutilisé : objet 7 = fiche <LOT>-007
 - un objet validé peut être décrit : Claude propose titre, état, caractéristiques et texte (identifier.py), Ben corrige et
   valide, et la fiche Airtable est remplie (description.py). Rien n'est généré sans un clic : c'est le forfait de Ben
+- prix (facultatif), conditions et précisions s'écrivent directement dans la fiche ; « Prêt » la fait entrer dans la version
+  finale du catalogue (prix.py). Une estimation, au clic, ne remplit que « Prix estimé » (estimer_prix.py)
 - l'état est écrit à chaque action dans jobs/<job>/revue/etat.json, avec l'historique pour « Annuler »
 - une photo sensible ne sort pas sans accord explicite ; une principale sensible bloque la validation
 - « Catalogue » : reste à faire, brouillon et version finale (exporters/catalogue_pdf). Rien n'est publié.
@@ -24,9 +27,11 @@ from PIL import Image
 import analyser_lot
 import description
 import doublons
+import estimer_prix
 import fiches_lot
 import identifier
 import lots
+import prix
 import synchro
 from fiches_lot import JOBS
 from publier_lot import api as immich
@@ -35,9 +40,9 @@ from regrouper import NIVEAUX
 VERROU, VERROU_PDF = threading.Lock(), threading.Lock()
 TRAVAUX = {}  # préparation ou contrôle en cours, ou le dernier, par job
 ENVOIS = {}  # enregistrement automatique : {"en_cours": bool, "erreurs": {réf. : message}}, par job
-GENERATIONS, FILE = {}, []  # suivi par job puis réf. : {"etat": "attente" | "cours" | "erreur"} ; file des objets à décrire
+GENERATIONS, FILE = {}, []  # suivi par job puis clé (réf., ou « p » + réf. pour un prix) : {"etat": "attente" | "cours" | "erreur"}
 PARALLELE = 2
-ECHECS = []  # échecs de description à la suite
+ECHECS = []  # échecs de génération à la suite
 EXPORT_PDF = Path(__file__).resolve().parents[1] / "exporters" / "catalogue_pdf" / "exporter.py"
 
 
@@ -259,7 +264,9 @@ def fiches(job):
         relier(job, lire_etat(job), lues)
         planifier(job)
     return [{"ref": fiches_lot.numero(f), "id": f["id"], "titre": f["titre"] or "", "statut": f["statut"] or "", "prix": f["prix"],
-             "decrite": bool(f["description"]), "champs": description.de_fiche(f), "etiquette": f["etiquette"] or ""}
+             "decrite": bool(f["description"]), "champs": description.de_fiche(f), "etiquette": f["etiquette"] or "",
+             "estime": f["estime"], "estimation": f["estimation"] or "", "conditions": f["conditions"],
+             "precisions": f["precisions"] or "", "alertes": prix.alertes(f)}
             for f in lues if f["statut"] != "Retiré"]
 
 
@@ -353,59 +360,76 @@ def completer(job):
     travailler(job, "Nouvelles photos", tache)
 
 
-def generer(job, refs, precision=""):
-    """Met en file la description d'objets validés. Une nouvelle proposition remplace celle qui attendait."""
+def generer(job, refs, precision="", quoi="description"):
+    """Met en file la description ou l'estimation d'objets validés. Le résultat remplace le précédent."""
     with VERROU:
         objets = {o["ref"]: o for o in lire_etat(job)["objets"] if o.get("valide")}
         suivi = GENERATIONS.setdefault(job, {})
         for ref in refs:
             if ref not in objets:
                 raise ValueError(f"valide d'abord les photos de l'objet {ref:03d}")
-            if suivi.get(str(ref), {}).get("etat") not in ("attente", "cours"):
-                suivi[str(ref)] = {"etat": "attente"}
-                FILE.append((job, ref, precision))
+            cle = f"p{ref}" if quoi == "prix" else str(ref)
+            if suivi.get(cle, {}).get("etat") not in ("attente", "cours"):
+                suivi[cle] = {"etat": "attente"}
+                FILE.append((job, cle, precision))
         actifs = sum(v["etat"] == "cours" for lot in GENERATIONS.values() for v in lot.values())
         for _ in range(min(PARALLELE - actifs, len(FILE))):
             prendre()
 
 
 def prendre():
-    """Lance la description suivante. À appeler avec VERROU."""
+    """Lance la génération suivante. À appeler avec VERROU."""
     if FILE:
-        job, ref, precision = FILE.pop(0)
-        GENERATIONS[job][str(ref)] = {"etat": "cours"}
-        threading.Thread(target=decrire, args=(job, ref, precision), daemon=True).start()
+        job, cle, precision = FILE.pop(0)
+        GENERATIONS[job][cle] = {"etat": "cours"}
+        threading.Thread(target=executer, args=(job, cle, precision), daemon=True).start()
 
 
 def vider_file(raison=None):
     """Retire les objets en attente. À appeler avec VERROU."""
-    for job, ref, _ in FILE:
-        GENERATIONS[job].pop(str(ref)) if raison is None else GENERATIONS[job].update({str(ref): {"etat": "erreur", "message": raison}})
+    for job, cle, _ in FILE:
+        GENERATIONS[job].pop(cle) if raison is None else GENERATIONS[job].update({cle: {"etat": "erreur", "message": raison}})
     FILE.clear()
 
 
-def decrire(job, ref, precision):
+def executer(job, cle, precision):
+    ref = int(cle.lstrip("p"))
     try:
         with VERROU:
             objet = next((o for o in lire_etat(job)["objets"] if o["ref"] == ref), None)
         if not objet:
             raise ValueError("cet objet n'existe plus")
-        titre = objet.get("titre")
-        dit = "\n".join(x for x in (f"Titre provisoire : {titre}" if titre else "", precision) if x)
-        entree = description.de_generation(identifier.identifier(job, objet, dit), objet) | {"precision": precision}
+        if cle.startswith("p"):
+            estimer_prix.estimer(job, objet, fiche_de(job, ref))
+        else:
+            decrire(job, objet, precision)
         with VERROU:
-            description.noter(job, ref, entree)
-            GENERATIONS[job].pop(str(ref), None)
+            GENERATIONS[job].pop(cle, None)
             ECHECS.clear()
             prendre()
-    except Exception as e:  # noqa: BLE001
+    except (Exception, SystemExit) as e:  # noqa: BLE001
         with VERROU:
-            GENERATIONS[job][str(ref)] = {"etat": "erreur", "message": synchro.message(e)}
-            ECHECS.append(ref)
+            GENERATIONS[job][cle] = {"etat": "erreur", "message": synchro.message(e)}
+            ECHECS.append(cle)
             if len(ECHECS) >= 2:  # le plus souvent la limite du forfait : les suivants échoueraient aussi
                 vider_file("arrêté après deux échecs de suite : " + synchro.message(e))
                 ECHECS.clear()
             prendre()
+
+
+def decrire(job, objet, precision):
+    titre = objet.get("titre")
+    dit = "\n".join(x for x in (f"Titre provisoire : {titre}" if titre else "", precision) if x)
+    entree = description.de_generation(identifier.identifier(job, objet, dit), objet) | {"precision": precision}
+    with VERROU:
+        description.noter(job, objet["ref"], entree)
+
+
+def fiche_de(job, ref):
+    fiche = next((f for f in fiches_lot.lire_fiches(job) if fiches_lot.numero(f) == ref), None)
+    if not fiche:
+        raise ValueError("la fiche Airtable n'est pas encore créée : attends « Enregistré »")
+    return fiche
 
 
 def modifier_description(job, a):
@@ -421,9 +445,7 @@ def modifier_description(job, a):
         if quoi == "champ" and entree:
             entree["champs"] |= description.propre(a.get("champs", {}))
             return description.noter(job, ref, entree)
-    fiche = next((f for f in fiches_lot.lire_fiches(job) if fiches_lot.numero(f) == ref), None)
-    if not fiche:
-        raise ValueError("la fiche Airtable n'est pas encore créée : attends « Enregistré »")
+    fiche = fiche_de(job, ref)
     if quoi == "champ" and not fiche["description"]:  # saisie à la main, sans génération
         with VERROU:
             return description.noter(job, ref, {"champs": {"titre": fiche["titre"], "etat": "used"} | description.propre(a.get("champs", {}))})
@@ -562,19 +584,22 @@ class H(BaseHTTPRequestHandler):
                 lots.creer(job, a.get("source") or {}, a.get("proprietaire") or {})
                 preparer(job, a.get("niveau", "normal"))
                 return self.envoyer(200, {"ok": True})
-            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|reessayer|completer|preparer|retirer|generer|arreter|description)", self.path)
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|reessayer|completer|preparer|retirer|generer|arreter|description|prix)", self.path)
             if not m:
                 return self.envoyer(404, {"erreur": "introuvable"})
             job, quoi = m.groups()
             if quoi == "completer":
                 completer(job)
             elif quoi == "generer":
-                generer(job, [int(x) for x in a.get("refs", [])], str(a.get("precision", ""))[:1000])
+                generer(job, [int(x) for x in a.get("refs", [])], str(a.get("precision", ""))[:1000], a.get("quoi"))
             elif quoi == "arreter":
                 with VERROU:
                     vider_file()
             elif quoi == "description":
                 modifier_description(job, a)
+            elif quoi == "prix":
+                fiches_vues = {fiches_lot.numero(f): f for f in fiches_lot.lire_fiches(job)}
+                return self.envoyer(200, {"ok": True, "n": prix.modifier(fiches_vues, a.get("ref"), a)})
             elif quoi == "preparer":
                 preparer(job, a.get("niveau", "normal"))
             elif quoi == "retirer":

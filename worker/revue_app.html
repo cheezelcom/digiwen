@@ -14,12 +14,13 @@ header{position:sticky;top:0;z-index:5;height:var(--h);padding:0 16px;background
 h1{margin:0 auto 0 0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header a{color:var(--ink);padding:6px 8px;white-space:nowrap}
 .go{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
-.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px;border-right:0}.seg button:last-child{border-radius:0 8px 8px 0}.seg .on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg{display:flex}.seg button{border-radius:0}.seg button+button{border-left:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg .on{background:var(--ink);color:#fff;border-color:var(--ink)}
 #avance button{display:flex;align-items:center;gap:7px;color:var(--ink)}#avance button.on{color:#fff}#avance .on small{color:#cfd6da}#avance small{color:var(--mute)}
 .pas{color:var(--mute)}
-.fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;align-items:start}.vues{position:sticky;top:calc(var(--h) + 14px)}.vues button{padding:0;overflow:hidden;background:#e2e3da;border:0}.vues .g{width:100%;height:min(48vh,480px)}.vues img{width:100%;height:100%;object-fit:contain;display:block}.vues .p{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.vues .p button{width:74px;height:74px}.vues .p img{object-fit:cover}
+.fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;align-items:start}.vues{min-width:0;position:sticky;top:calc(var(--h) + 14px)}.vues button{padding:0;overflow:hidden;background:#e2e3da;border:0}.vues .g{width:100%;height:min(48vh,480px)}.vues img{width:100%;height:100%;object-fit:contain;display:block}.vues .p{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.vues .p button{width:74px;height:74px}.vues .p img{object-fit:cover}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.form label{display:grid;gap:4px;font-size:13.5px;color:var(--mute);align-content:start}.form .l{grid-column:1/-1}.form input,.form select,.form textarea,.gen textarea{width:100%;min-height:42px;border:1px solid #c4c8bb;border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);font-size:15px}.form textarea{min-height:150px;line-height:1.45;resize:vertical}
 .gen{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:12px}.gen p{margin:0}.gen .act{margin:0}
+.prix{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.prix input{width:170px!important;font-size:22px!important;font-weight:600}.form fieldset{grid-column:1/-1;border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.form legend{font-size:13.5px;color:var(--mute);padding:0;margin-bottom:4px}.form fieldset label{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid #c4c8bb;border-radius:8px;padding:0 14px;background:#fff;color:var(--ink);font-size:15px;cursor:pointer}.form fieldset label:has(:checked){border-color:var(--ok);background:#e9f5ed}.form fieldset input{width:18px;min-height:18px;height:18px;margin:0;padding:0;accent-color:var(--ok)}
 .infos{grid-column:1/-1;font-size:14px;border-top:1px solid var(--line);padding-top:10px}.infos ul{margin:4px 0 10px;padding-left:20px}.infos summary{cursor:pointer}.infos pre{white-space:pre-wrap;font:inherit;margin:6px 0}
 #etat{border-color:transparent;color:var(--mute);font-size:13.5px;padding:0 8px}#etat.err{background:#a3221a;color:#fff}
 #plus{position:relative}#plus summary{list-style:none;cursor:pointer;min-height:36px;line-height:34px;border:1px solid #c4c8bb;border-radius:8px;padding:0 12px;background:#fff}#plus summary::-webkit-details-marker{display:none}
@@ -80,10 +81,10 @@ dialog h3{margin:0 0 10px}#ch-q{width:100%;height:40px;border:1px solid #c4c8bb;
 #fiche textarea{min-height:90px;padding:8px;border:1px solid #c4c8bb;border-radius:8px}
 #fiche label{display:flex;gap:8px;align-items:center}#fiche .duo{display:flex;gap:6px}#fiche .duo button{flex:1}#fiche small{color:var(--mute)}
 #fz-auto{background:var(--bg);border-left:4px solid var(--acc);padding:6px 8px;font-size:13px}
-@media(max-width:900px){.vues{position:static}.vues .g{height:38vh}#avance small{display:none}:root{--h:138px}#corps{grid-template-columns:minmax(0,1fr)}nav{display:none}header{flex-wrap:wrap;align-content:center}.galerie,.voisins,.fiche{grid-template-columns:minmax(0,1fr)}.ob,.voisins{padding-left:12px;padding-right:12px}.tete{flex-wrap:wrap}.tete input{flex-basis:100%;order:3}.t.grand{height:44vh}#pied{left:0;padding:8px 12px}#pied .go{padding:0 14px}#pied small,#pied .det{display:none}#plus>div{position:fixed;right:8px;top:140px}#barre{left:50%;width:96vw;max-width:96vw}#zoom{grid-template-columns:1fr;overflow:auto}.t button{opacity:1}}
+@media(max-width:900px){.vues{position:static}.vues .g{height:38vh}#avance small{display:none}:root{--h:138px}#corps{grid-template-columns:minmax(0,1fr)}nav{display:none}header{flex-wrap:wrap;align-content:center;padding:0 10px;gap:6px}header #avance{flex:1 0 100%}#avance button{flex:1;justify-content:center;padding:0 6px}header>button,#plus summary{padding:0 9px}.galerie,.voisins,.fiche{grid-template-columns:minmax(0,1fr)}.ob,.voisins{padding-left:12px;padding-right:12px}.tete{flex-wrap:wrap}.tete input{flex-basis:100%;order:3}.t.grand{height:44vh}#pied{left:0;padding:8px 12px}#pied .go{padding:0 14px}#pied small,#pied .det{display:none}#plus>div{position:fixed;right:8px;top:140px}#barre{left:50%;width:96vw;max-width:96vw}#zoom{grid-template-columns:1fr;overflow:auto}.t button{opacity:1}}
 </style></head><body>
 <header><a href="/">← Lots</a><h1>__JOB__</h1>
-<div class="seg" id="avance" role="group" aria-label="Étape"><button data-etape="1">1 · Photos <small></small></button><button data-etape="2">2 · Description <small></small></button></div>
+<div class="seg" id="avance" role="group" aria-label="Étape"><button data-etape="1">1 · Photos <small></small></button><button data-etape="2">2 · Description <small></small></button><button data-etape="3">3 · Prix <small></small></button></div>
 <button data-vue="lot">Tout le lot</button>
 <button id="etat" title="Les objets validés sont enregistrés tout seuls dans Immich et Airtable"></button>
 <button id="annuler" title="Annuler la dernière action (U)">↶ Annuler</button>
@@ -110,8 +111,9 @@ dialog h3{margin:0 0 10px}#ch-q{width:100%;height:40px;border:1px solid #c4c8bb;
 <dt>Étiquette « PDF »</dt><dd>Verte : la photo sort dans le catalogue, dans l'ordre affiché. Un clic la retire ou la remet, sans l'écarter de l'objet. Les relevés et les photos signalées comme sensibles sont retirés par défaut.</dd>
 <dt>Valider</dt><dd>Range les photos dans l'album et les piles Immich, et crée la fiche Airtable. Un objet validé se corrige librement : chaque changement est enregistré tout seul.</dd>
 <dt>Description</dt><dd>Étape 2 : Claude lit les photos et propose titre, état, caractéristiques et texte, sur ton forfait et seulement quand tu cliques. Corrige, puis valide : la fiche Airtable est remplie. Une fois validée, chaque correction y est enregistrée directement.</dd>
+<dt>Prix</dt><dd>Étape 3 : prix (vide = « Prix sur demande »), conditions et précisions, écrits tout de suite dans Airtable et repris dans le catalogue. « Estimer » cherche des ventes comparables, sur ton forfait et seulement quand tu cliques : le prix reste ton choix. « Marquer prêt » fait entrer l'objet dans la version finale du catalogue. Rien n'est mis en ligne.</dd>
 <dt>Catalogue</dt><dd>Montre ce qu'il reste à faire, puis ouvre le brouillon ou la version finale.</dd>
-<dt>Clavier</dt><dd>Entrée valider · Ctrl+Entrée valider la description · ← et → changer d'objet · N nouvel objet · D déplacer · F fusionner · P principale · E écarter · V vue d'ensemble · U annuler · Échap désélectionner. Photo agrandie : ← et →.</dd></dl><button id="aide-x">Fermer</button></dialog>
+<dt>Clavier</dt><dd>Entrée valider · Ctrl+Entrée valider la description ou le prix · ← et → changer d'objet · N nouvel objet · D déplacer · F fusionner · P principale · E écarter · V vue d'ensemble · U annuler · Échap désélectionner. Photo agrandie : ← et →.</dd></dl><button id="aide-x">Fermer</button></dialog>
 <div id="zoom" hidden><img alt=""><div id="fiche">
 <strong id="fz-titre"></strong>
 <div class="duo" id="fz-act"><button id="fz-star">★ Principale</button><button id="fz-ecart">✕ Écarter</button></div>
@@ -137,7 +139,8 @@ const no=o=>n3(o.ref||o.num);
 const fichesDe=o=>F.filter(f=>f.ref===o.ref);
 const objetDe=id=>E.objets.find(o=>o.photos.includes(id));
 const titre=o=>{const f=fichesDe(o)[0];return (o.titre&&(!f||!o.titre_ok)?o.titre:f&&f.titre)||"Objet "+no(o)};
-const sous=o=>{const f=fichesDe(o)[0];return `N° ${no(o)}`+(f&&f.statut?" · "+f.statut:"")};
+const sous=o=>{const f=fichesDe(o)[0];return `N° ${no(o)}`+(f&&f.prix!=null?" · "+eur(f.prix):"")+(f&&f.statut?" · "+f.statut:"")};
+const eur=n=>n.toLocaleString("fr-FR",{minimumFractionDigits:n%1?2:0})+" €";
 const trouve=(o,q)=>!q||`${titre(o)} ${sous(o)}`.toLowerCase().includes(q.trim().toLowerCase());
 
 let minuterie;
@@ -159,9 +162,13 @@ const suspectes=o=>o.photos.filter(p=>p!==o.principale&&((an(p).double&&o.photos
 const aVerifier=o=>o.photos.filter(p=>an(p).sens&&choix(p)===undefined&&p!==o.principale);
 const LIB={titre:"Titre",categorie:"Catégorie",marque:"Marque",modele:"Modèle",reference:"Référence",dimensions:"Dimensions (facultatif)",matiere:"Matière",epoque:"Époque",etat:"État",etat_visible:"État visible",texte:"Description"};
 const prop=o=>E.propositions[o.ref],gen=o=>E.generation[o.ref]||{},decrit=o=>fichesDe(o).some(f=>f.decrite)&&!prop(o);
-const fait=o=>etape===2?decrit(o):!!o.valide;
+const genPrix=o=>E.generation["p"+o.ref]||{},occupe=g=>g.etat==="attente"||g.etat==="cours",aEstimer=()=>E.objets.filter(o=>{const f=fichesDe(o)[0];return decrit(o)&&!pret(o)&&f.prix==null&&f.estime==null&&!occupe(genPrix(o))});
+const pret=o=>fichesDe(o).some(f=>["Prêt","Publié","Vendu"].includes(f.statut));
+const fait=o=>etape===3?pret(o):etape===2?decrit(o):!!o.valide;
 const point=o=>{if(etape===2&&vue==="objet"){const g=gen(o),e=g.etat==="erreur",c=g.etat==="attente"||g.etat==="cours";
     return `<i class="pt${e?" err":decrit(o)?" ok":""}" title="${esc(e?g.message:c?"Description en cours":decrit(o)?"Description validée":prop(o)?"Proposition à revoir":o.valide?"À décrire":"Photos à valider d'abord")}" style="${prop(o)&&!e&&!c?"background:#ffe08a;border-color:#d8b13c;color:var(--ink)":c?"color:var(--ink)":""}">${e?"!":c?"…":decrit(o)?"✓":prop(o)?"?":""}</i>`}
+  if(etape===3&&vue==="objet"){const g=genPrix(o),e=g.etat==="erreur"&&!pret(o),c=occupe(g);
+    return `<i class="pt${e?" err":pret(o)&&!c?" ok":""}" title="${esc(e?g.message:c?"Estimation en cours":pret(o)?"Prêt":decrit(o)?"Prix et conditions à revoir":"Description à valider d'abord")}" style="${c?"color:var(--ink)":""}">${e?"!":c?"…":pret(o)?"✓":""}</i>`}
   const e=o.ref&&E.envoi.erreurs[o.ref];return `<i class="pt${e?" err":o.valide?" ok":""}" title="${esc(e?"Non enregistré : "+e:o.valide?(o.enregistre?"Validé et enregistré":"Validé, enregistrement en cours"):"À valider")}">${e?"!":o.valide?(o.enregistre?"✓":"…"):""}</i>`};
 
 // un objet à la fois, comme une annonce à mettre en ligne
@@ -178,38 +185,59 @@ ${f?`<a class="et-ob${o.valide?" ok":""}" target="_blank" href="${AT}tblS5OMK2l9
 <div class="voisins">${v.map((x,k)=>x?`<section id="s-${x.num}" data-num="${x.num}"><h2><span>${k?"Suivant":"Précédent"} : ${esc(titre(x))}</span><button data-fus="${x.num}">C'est le même objet</button></h2><div class="r">${x.photos.map(p=>tuile(p,x)).join("")}</div></section>`:"<div></div>").join("")}</div>`;
   $("#pied small").textContent=`${i+1} sur ${E.objets.length}`;$("[data-o=prec]").disabled=!i;$("[data-o=suiv]").disabled=i===E.objets.length-1;
   const b=$("[data-o=valider]");b.disabled=bloque(o);b.textContent=o.valide?"Validé · au suivant":"Valider et continuer";b.title=bloque(o)?"Vérifie d'abord la photo principale":"Entrée"}
+const vues=o=>`<div class="vues"><button class="g" data-zoom="${o.principale}" title="Agrandir"><img src="/p/${JOB}/${o.principale}.jpg" alt="Photo principale"></button><div class="p">${o.photos.slice(1).map(x=>`<button data-zoom="${x}" title="Agrandir"><img src="${mini(x)}" loading="lazy" alt=""></button>`).join("")}</div></div>`;
 function rendreDescription(){const o=courant();if(!o)return rendreObjet();
   iciPhoto=o.principale;ordre=o.photos;const i=E.objets.indexOf(o),f=fichesDe(o)[0],p=prop(o),g=gen(o),c=p?p.champs:f&&f.decrite?f.champs:null,av=[];
   if(g.etat==="erreur")av.push(`<div class="avis stop"><span>Description impossible : ${esc(g.message)}</span></div>`);
   if(p&&f&&f.decrite)av.push(`<div class="avis"><span><b>Nouvelle proposition.</b> La fiche garde la description actuelle tant que tu n'as pas validé.</span><button data-ab>Garder l'actuelle</button></div>`);
   if(p&&p.alertes.length)av.push(`<div class="avis stop"><span><b>À retirer du texte : ${esc(p.alertes.join(", "))}.</b> Ce texte sera publié.</span></div>`);
   if(p&&p.photos&&o.photos.some(x=>!p.photos.includes(x)))av.push(`<div class="avis"><span>Des photos ont été ajoutées depuis cette proposition.</span></div>`);
-  const occupe=g.etat==="attente"||g.etat==="cours",reste=E.objets.filter(x=>x.valide&&!prop(x)&&!decrit(x)&&!["attente","cours"].includes(gen(x).etat)).map(x=>x.ref);
+  const enCours=occupe(g),reste=E.objets.filter(x=>x.valide&&!prop(x)&&!decrit(x)&&!occupe(gen(x))).map(x=>x.ref);
   const ch=(k,l)=>`<label${l?' class="l"':""}>${LIB[k]}${k==="texte"?`<textarea id="c-texte" data-champ="texte">${esc(c[k]||"")}</textarea>`:k==="etat"?`<select id="c-etat" data-champ="etat">${[["used","Occasion"],["new","Neuf"],["refurbished","Reconditionné"]].map(([v,t])=>`<option value="${v}"${c.etat===v?" selected":""}>${t}</option>`).join("")}</select>`:`<input id="c-${k}" data-champ="${k}" value="${esc(c[k]||"")}">`}</label>`;
   const dit=dits[o.ref]??(p&&p.precision)??"",lancer=(t)=>`<textarea id="dit" rows="2" aria-label="Précisions pour Claude" placeholder="Ce que tu sais déjà : marque, époque, dimensions, défaut… (facultatif)">${esc(dit)}</textarea><div class="act">${t}</div>`;
   const form=!o.valide?`<div class="gen"><p>Les photos de cet objet ne sont pas encore validées.</p><div class="act"><button class="go" data-etape="1">Revoir les photos</button></div></div>`:
-    occupe?`<div class="gen"><p><b>${g.etat==="cours"?"Description en cours…":"En attente de description"}</b></p><p>Quelques minutes par objet. Tu peux passer à un autre en attendant.</p></div>`:
+    enCours?`<div class="gen"><p><b>${g.etat==="cours"?"Description en cours…":"En attente de description"}</b></p><p>Quelques minutes par objet. Tu peux passer à un autre en attendant.</p></div>`:
     !c?`<div class="gen"><p><b>Décrire cet objet</b></p><p>Claude lit les photos, cherche la référence en ligne et propose une description à revoir. Quelques minutes par objet, sur ton forfait.</p>${lancer(`<button class="go" data-gen="un">Décrire cet objet</button>${reste.length>1?`<button data-gen="tous">Décrire les ${reste.length} objets restants</button>`:""}<button data-main>Remplir à la main</button>`)}</div>`:
     `<div class="form">${ch("titre",1)}${ch("etat")}${ch("categorie")}${ch("marque")}${ch("modele")}${ch("reference")}${ch("dimensions")}${ch("matiere")}${ch("epoque")}${ch("etat_visible",1)}${ch("texte",1)}
 <div class="infos">${p&&p.a_confirmer&&p.a_confirmer.length?`<b>À confirmer</b><ul>${p.a_confirmer.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${p&&p.confiance?`<p>Confiance ${esc(p.confiance)}${p.sources.length?" · Sources : "+p.sources.filter(x=>/^https?:/.test(x.url)).map(x=>`<a target="_blank" rel="noreferrer" href="${esc(x.url)}">${esc(x.titre||x.url)}</a>`).join(", "):""}</p>`:""}${(p?p.etiquette:f&&f.etiquette)?`<details><summary>Textes lus sur les photos (jamais publiés)</summary><pre>${esc(p?p.etiquette:f.etiquette)}</pre></details>`:""}
 <details id="refaire"><summary>Refaire avec Claude</summary><div style="margin-top:8px">${lancer(`<button data-gen="un">Refaire la description</button>`)}</div></details></div></div>`;
   $("#liste").innerHTML=`<section class="ob" data-num="${o.num}"><div class="tete"><strong>N° ${no(o)}</strong><span style="flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(titre(o))}</span>${f?`<a class="et-ob${decrit(o)?" ok":""}" target="_blank" href="${AT}tblS5OMK2l98Stgv8/${f.id}">Fiche ${esc(f.statut)} ↗</a>`:""}</div>${av.join("")}
-<div class="fiche"><div class="vues"><button class="g" data-zoom="${o.principale}" title="Agrandir"><img src="/p/${JOB}/${o.principale}.jpg" alt="Photo principale"></button><div class="p">${o.photos.slice(1).map(x=>`<button data-zoom="${x}" title="Agrandir"><img src="${mini(x)}" loading="lazy" alt=""></button>`).join("")}</div></div><div>${form}</div></div></section>`;
+<div class="fiche">${vues(o)}<div>${form}</div></div></section>`;
   $("#pied small").textContent=`${i+1} sur ${E.objets.length}`;$("[data-o=prec]").disabled=!i;$("[data-o=suiv]").disabled=i===E.objets.length-1;
-  const b=$("[data-o=valider]");b.disabled=!p&&!decrit(o)||occupe;b.textContent=decrit(o)?"Validé · au suivant":"Valider la description";b.title="Ctrl+Entrée"}
-function rendreFin(){if(etape===2){ordre=[];$("#liste").innerHTML=`<div class="fin"><h2>Descriptions validées</h2><p>${E.objets.every(decrit)?"Toutes les fiches Airtable sont remplies.":"Plus rien à revoir pour l'instant : les autres objets ne sont pas encore décrits."}</p><div class="act"><button data-vue="lot">Voir tout le lot</button><a class="bt" target="_blank" href="${AT}pagjb2ia0nSyVn4Iu">Ouvrir Airtable</a></div></div>`;return}
+  const b=$("[data-o=valider]");b.disabled=!p&&!decrit(o)||enCours;b.textContent=decrit(o)?"Validé · au suivant":"Valider la description";b.title="Ctrl+Entrée"}
+const CONDITIONS=["Retrait sur place","Livraison possible","Prix négociable","Vendu en lot"];
+const liens=t=>esc(t).replace(/https?:\/\/[^\s<]+/g,u=>`<a target="_blank" rel="noreferrer" href="${u}">${u.replace(/^https?:\/\/(www\.)?/,"").slice(0,50)}</a>`);
+function rendrePrix(){const o=courant();if(!o)return rendreObjet();
+  iciPhoto=o.principale;ordre=o.photos;const i=E.objets.indexOf(o),f=fichesDe(o)[0],g=genPrix(o),c=occupe(g),ouvert=f&&(decrit(o)||pret(o)),n=aEstimer().filter(x=>x!==o).length+1,av=[];
+  if(g.etat==="erreur")av.push(`<div class="avis stop"><span>Estimation impossible : ${esc(g.message)}</span></div>`);
+  if(f&&f.alertes.length)av.push(`<div class="avis stop"><span><b>À retirer des précisions : ${esc(f.alertes.join(", "))}.</b> Ce texte sera publié.</span></div>`);
+  const form=!ouvert?`<div class="gen"><p>${o.valide?"La description de cet objet n'est pas encore validée.":"Les photos de cet objet ne sont pas encore validées."}</p><div class="act"><button class="go" data-etape="${o.valide?2:1}">${o.valide?"Voir la description":"Revoir les photos"}</button></div></div>`:
+    `<div class="form"><label class="l" for="x-prix">Prix en euros (facultatif)</label><div class="l prix"><input id="x-prix" data-vente="prix" inputmode="decimal" autocomplete="off" placeholder="Sur demande" value="${f.prix==null?"":String(f.prix).replace(".",",")}">
+${c?`<span>${g.etat==="cours"?"Estimation en cours…":"Estimation en attente"}</span>`:f.estime!=null?`<span>Estimé à <b>${eur(f.estime)}</b></span>${f.estime!==f.prix?`<button data-reprendre>Reprendre ce prix</button>`:""}`:`<button data-est="un">Estimer cet objet</button>`}${!c&&f.estime==null&&n>1&&f.prix==null?`<button data-est="tous">Estimer les ${n} objets sans prix</button>`:""}</div>
+${!c&&f.estime==null&&f.prix==null?`<small class="l pas">Claude cherche des ventes comparables. Quelques minutes par objet, sur ton forfait.</small>`:""}
+${f.estimation?`<div class="infos" style="border:0;padding:0"><details id="det-est"><summary>Détail de l'estimation</summary><pre>${liens(f.estimation)}</pre>${c?"":`<button data-est="un">Refaire l'estimation</button>`}</details></div>`:""}
+<fieldset><legend>Conditions</legend>${CONDITIONS.map((x,k)=>`<label><input type="checkbox" id="x-c${k}" data-vente="conditions" value="${x}"${f.conditions.includes(x)?" checked":""}>${x}</label>`).join("")}</fieldset>
+<label class="l">Précisions publiées avec l'annonce (facultatif)<textarea id="x-precisions" data-vente="precisions" style="min-height:84px" placeholder="Retrait le samedi, à démonter sur place, lot de 6 indivisible…">${esc(f.precisions)}</textarea></label>
+<div class="infos act" style="margin:0"><button data-appliquer${E.objets.some(x=>x!==o&&fichesDe(x).length&&!pret(x))?"":" hidden"}>Mêmes conditions pour les objets pas encore prêts</button>${f.statut==="Prêt"?`<button data-rouvrir>Repasser en « À compléter »</button>`:""}</div></div>`;
+  $("#liste").innerHTML=`<section class="ob" data-num="${o.num}"><div class="tete"><strong>N° ${no(o)}</strong><span style="flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(titre(o))}</span>${f?`<a class="et-ob${pret(o)?" ok":""}" target="_blank" href="${AT}tblS5OMK2l98Stgv8/${f.id}">Fiche ${esc(f.statut)} ↗</a>`:""}</div>${av.join("")}
+<div class="fiche">${vues(o)}<div>${form}</div></div></section>`;
+  $("#pied small").textContent=`${i+1} sur ${E.objets.length}`;$("[data-o=prec]").disabled=!i;$("[data-o=suiv]").disabled=i===E.objets.length-1;
+  const b=$("[data-o=valider]");b.disabled=!ouvert;b.textContent=pret(o)?f.statut+" · au suivant":"Marquer prêt";b.title="Ctrl+Entrée"}
+function rendreFin(){if(etape===3){ordre=[];const p=E.objets.filter(pret).map(o=>fichesDe(o)[0]),s=p.filter(f=>f.prix==null).length,r=E.objets.length-p.length;
+    $("#liste").innerHTML=`<div class="fin"><h2>${pl(p.length,"objet")} prêt${p.length>1?"s":""} · ${eur(p.reduce((t,f)=>t+(f.prix||0),0))}</h2><p>${s?`${s} sans prix : « Prix sur demande ». `:""}${r?`Il en reste ${r}, dont la description n'est pas encore validée.`:"Tout le lot peut sortir dans le catalogue."}</p><div class="act"><button class="go" data-catalogue>Catalogue PDF</button><button data-vue="lot">Voir tout le lot</button></div></div>`;return}
+  if(etape===2){ordre=[];$("#liste").innerHTML=`<div class="fin"><h2>Descriptions validées</h2><p>${E.objets.every(decrit)?"Toutes les fiches Airtable sont remplies.":"Plus rien à revoir pour l'instant : les autres objets ne sont pas encore décrits."}</p><div class="act"><button class="go" data-etape="3">Passer aux prix</button><button data-vue="lot">Voir tout le lot</button><a class="bt" target="_blank" href="${AT}pagjb2ia0nSyVn4Iu">Ouvrir Airtable</a></div></div>`;return}
   const n=E.objets.length,neuf=(E.a_trier||[]).length;ordre=[];
   $("#liste").innerHTML=`<div class="fin"><h2>${pl(n,"objet")} validé${n>1?"s":""}</h2><p>Chaque objet a sa fiche dans Airtable, sous le même numéro. Il reste à les décrire.${neuf?` Il reste ${pl(neuf,"photo")} à trier.`:""}</p><div class="act"><button class="go" data-etape="2">Passer aux descriptions</button><button data-vue="lot">Voir tout le lot</button></div></div>`}
 function rendre(){
   const t=document.activeElement,saisie=t&&t.id&&t.closest("#liste")&&"value" in t&&{id:t.id,v:t.value,d:t.selectionStart,num:ici};
-  const deplie=!!$("#refaire[open]");
+  const deplies=$$("#refaire[open],#det-est[open]").map(x=>x.id),avant=$("#liste .ob");
   document.body.classList.toggle("objet",vue==="objet");$("header [data-vue]").classList.toggle("go",vue==="lot");$$("#avance button").forEach(b=>{const on=vue==="objet"&&+b.dataset.etape===etape;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
   $("#pied").hidden=vue!=="objet"||fini||!E.objets.length;
-  if(vue==="objet")fini?rendreFin():etape===2?rendreDescription():rendreObjet();else rendreLot();
-  if(deplie&&$("#refaire"))$("#refaire").open=true;
-  if(saisie&&saisie.num===ici){const n=document.getElementById(saisie.id);if(n){n.value=saisie.v;n.focus();if(saisie.d!=null&&n.setSelectionRange)n.setSelectionRange(saisie.d,saisie.d)}}
-  const v=E.objets.filter(o=>o.valide).length,n=E.objets.length;$("#avance [data-etape='1'] small").textContent=`${v}/${n}`;$("#avance [data-etape='2'] small").textContent=`${E.objets.filter(decrit).length}/${n}`;
-  $("#annuler").disabled=!E.annulable;$("#annuler").hidden=$("[data-o=ecarter]").hidden=vue==="objet"&&etape===2;$("#l-niv").hidden=!!v;rendreEtat();rendreMenu();majSel()}
+  if(vue==="objet")fini?rendreFin():etape===3?rendrePrix():etape===2?rendreDescription():rendreObjet();else rendreLot();
+  if(avant&&avant.dataset.num===String(ici))deplies.forEach(x=>{const d=document.getElementById(x);if(d)d.open=true});
+  if(saisie&&saisie.num===ici){const n=document.getElementById(saisie.id);if(n){if(n.type!=="checkbox")n.value=saisie.v;n.focus();if(saisie.d!=null&&n.setSelectionRange)n.setSelectionRange(saisie.d,saisie.d)}}
+  const v=E.objets.filter(o=>o.valide).length,n=E.objets.length;$("#avance [data-etape='1'] small").textContent=`${v}/${n}`;$("#avance [data-etape='2'] small").textContent=`${E.objets.filter(decrit).length}/${n}`;$("#avance [data-etape='3'] small").textContent=`${E.objets.filter(pret).length}/${n}`;
+  $("#annuler").disabled=!E.annulable;$("#annuler").hidden=$("[data-o=ecarter]").hidden=vue==="objet"&&etape>1;$("#l-niv").hidden=!!v;rendreEtat();rendreMenu();majSel()}
 function rendreEtat(){const e=E.envoi,n=Object.keys(e.erreurs).length,b=$("#etat");b.classList.toggle("err",n>0&&!e.en_cours);
   b.textContent=e.en_cours||(e.restant&&!n)?`Enregistrement… ${e.restant||""}`:n?`${pl(n,"erreur")} · Réessayer`:E.objets.some(o=>o.valide)?"✓ Enregistré":"";b.hidden=!b.textContent}
 function rendreLot(){
@@ -227,8 +255,8 @@ function rendreLot(){
 }
 function ligne(o,attr){return `<button class="nl" ${attr}="${o.num}"><img src="${mini(o.principale)}" loading="lazy" alt=""><span class="tx"><b>${esc(titre(o))}</b><small>${esc(sous(o))}</small></span><span class="nb">${o.photos.length}</span>${point(o)}</button>`}
 function rendreMenu(){const q=$("#q").value,neuf=(E.a_trier||[]).length,nav=$("nav"),y=nav.scrollTop;
-  const at=Object.values(E.generation).filter(g=>g.etat==="attente"||g.etat==="cours").length;
-  $("#gen").innerHTML=at?`<div class="alerte">${pl(at,"description")} en cours ou en attente. <button data-arret>Arrêter l'attente</button></div>`:"";
+  const at=Object.values(E.generation).filter(occupe).length;
+  $("#gen").innerHTML=at?`<div class="alerte">${pl(at,"demande")} à Claude en cours ou en attente. <button data-arret>Arrêter l'attente</button></div>`:"";
   const perdues=F.filter(f=>!E.objets.some(o=>o.ref===f.ref));
   $("#menu").innerHTML=(E.refs?perdues.map(f=>`<div class="alerte">La fiche ${n3(f.ref)} ${esc(f.titre)} n'a plus d'objet. <button data-retirer="${f.ref}">Passer en « Retiré »</button></div>`).join(""):"")+
     (E.non_controle.length?`<div class="alerte">Contrôle automatique indisponible pour : ${esc(E.non_controle.join(", "))}. À vérifier à l'œil.</div>`:"")+
@@ -294,6 +322,11 @@ $("#liste").onclick=ev=>{const c=ev.target.closest("button"),t=ev.target.closest
   if(c&&c.dataset.etape)return passer(+c.dataset.etape);
   if(c&&c.dataset.zoom)return ouvrir(c.dataset.zoom);
   if(c&&c.dataset.gen)return generer(c.dataset.gen);
+  if(c&&c.dataset.est)return estimer(c.dataset.est);
+  if(c&&"reprendre" in c.dataset)return vendre({type:"champ",champs:{prix:fichesDe(courant())[0].estime}});
+  if(c&&"appliquer" in c.dataset)return appliquer();
+  if(c&&"rouvrir" in c.dataset)return vendre({type:"rouvrir"});
+  if(c&&"catalogue" in c.dataset)return $("#b-cat").click();
   if(c&&"main" in c.dataset)return decrire({type:"champ",champs:{texte:""}},true).then(()=>$("#c-titre")&&$("#c-titre").focus());
   if(c&&"ab" in c.dataset)return decrire({type:"abandonner"},true);
   if(c&&c.dataset.revoir){etape=1;return aller(+c.dataset.revoir)}
@@ -324,6 +357,7 @@ $("#q").oninput=rendreMenu;$("#f-reste").onchange=rendreMenu;$("header [data-vue
 $("#gen").onclick=async ev=>{if(ev.target.closest("[data-arret]")){try{await api("arreter",{});await charger()}catch(e){dire(e.message,{erreur:true})}}};
 $("#pied").onclick=ev=>{const b=ev.target.closest("[data-o]");if(b)({prec:()=>voisin(-1),suiv:()=>voisin(1),valider,ecarter:()=>agir("ecart",courant().photos,{message:`Objet ${no(courant())} écarté`})})[b.dataset.o]()};
 $("#liste").addEventListener("change",ev=>{const t=ev.target,o=courant();if(t.id==="titre")nommer(t.value);if(t.id==="dit")dits[o.ref]=t.value;
+  if(t.dataset.vente){const k=t.dataset.vente,v=k==="conditions"?$$("#liste [data-vente=conditions]:checked").map(x=>x.value):t.value;if(k!=="prix")fichesDe(o)[0][k]=v;vendre({type:"champ",champs:{[k]:v}},o);return}
   if(t.dataset.champ){const k=t.dataset.champ,p=prop(o),c=p?p.champs:fichesDe(o)[0].champs,avant=c[k];if(k==="titre"&&!t.value.trim()){t.value=avant;return dire("Le titre ne peut pas être vide")}
     c[k]=t.value;if(k==="titre"&&!p)fichesDe(o)[0].titre=t.value;decrire({type:"champ",champs:{[k]:t.value}},!!p&&p.alertes.length>0,o).then(ok=>{if(!ok)c[k]=avant})}});
 $("#etat").onclick=()=>{if(Object.keys(E.envoi.erreurs).length)reessayer()};
@@ -339,24 +373,37 @@ function voir(v){vue=v;fini=false;doubles=null;sel.clear();try{localStorage.setI
   rendre();if(v==="lot"&&ici!=null){const s=document.getElementById("s-"+ici);if(s)s.scrollIntoView()}else scrollTo(0,0)}
 function aller(num){ici=num;fini=false;sel.clear();vue="objet";rendre();scrollTo(0,0);const b=$(`#menu [data-num="${num}"]`);if(b)b.scrollIntoView({block:"nearest"})}
 function voisin(k){const o=E.objets[E.objets.indexOf(courant())+k];if(o)aller(o.num)}
-async function valider(){if(etape===2)return validerDescription();await file;const o=courant();if(!o||bloque(o)||fini)return;
+async function valider(){if(etape===3)return validerPrix();if(etape===2)return validerDescription();await file;const o=courant();if(!o||bloque(o)||fini)return;
   const i=E.objets.indexOf(o),suite=[...E.objets.slice(i+1),...E.objets.slice(0,i)].find(x=>!x.valide);
   if(o.valide)return suite?aller(suite.num):(fini=true,rendre());
   if(!await agir("valider",[],{num:o.num,message:`Objet ${no(o)} validé`}))return;
   if(ici===o.num)suite?aller(suite.num):(fini=true,rendre())}
-function passer(n){etape=n;fini=false;vue="objet";sel.clear();doubles=null;const o=courant();if(!o||fait(o)){const x=E.objets.find(x=>!fait(x)&&(n===1||prop(x)))||E.objets.find(x=>!fait(x));if(x)ici=x.num}rendre();scrollTo(0,0)}
+function passer(n){etape=n;fini=false;vue="objet";sel.clear();doubles=null;const o=courant();if(!o||fait(o)||n===3&&!decrit(o)){const x=E.objets.find(x=>!fait(x)&&(n===1||(n===2?prop(x):decrit(x))))||E.objets.find(x=>!fait(x));if(x)ici=x.num}rendre();scrollTo(0,0)}
 // description : les envois passent par la même file que les autres actions
 function decrire(corps,relire,o=courant()){return file=file.then(async()=>{try{await api("description",{ref:o.ref,...corps});
     if(relire){if(corps.type==="valider")F=await api("fiches");await charger()}else if(corps.type==="champ")dire(prop(o)?"Proposition modifiée":"Enregistré dans Airtable");return true}
   catch(e){dire("Non enregistré : "+e.message,{erreur:true});return false}})}
 async function generer(quoi){const o=courant(),dit=$("#dit").value.trim();
   if(prop(o)&&quoi==="un"&&!confirm("Remplacer la proposition actuelle, corrections comprises ?"))return;
-  const refs=quoi==="un"?[o.ref]:E.objets.filter(x=>x.valide&&!prop(x)&&!decrit(x)&&!["attente","cours"].includes(gen(x).etat)).map(x=>x.ref);
+  const refs=quoi==="un"?[o.ref]:E.objets.filter(x=>x.valide&&!prop(x)&&!decrit(x)&&!occupe(gen(x))).map(x=>x.ref);
   try{if(quoi==="tous"&&dit)await api("generer",{refs:[o.ref],precision:dit});await api("generer",{refs,precision:quoi==="un"?dit:""});await charger();dire(refs.length>1?`${refs.length} descriptions lancées`:"Description lancée")}catch(e){dire("Non lancé : "+e.message,{erreur:true})}}
 async function validerDescription(){const o=courant(),b=$("[data-o=valider]");if(!o||fini||b.disabled)return;
   if(document.activeElement&&document.activeElement.dataset.champ)document.activeElement.blur();await file;
   if(!decrit(o)){b.disabled=true;if(!await decrire({type:"valider"},true,o)){b.disabled=false;return}dire(`Description ${no(o)} validée`)}
   if(ici!==o.num)return;const i=E.objets.indexOf(courant()),r=[...E.objets.slice(i+1),...E.objets.slice(0,i)],x=r.find(prop)||r.find(x=>!decrit(x)&&!gen(x).etat);x?aller(x.num):(fini=true,rendre())}
+// prix et conditions : écrits directement dans la fiche Airtable
+let enVol=0;
+function vendre(corps,o=courant()){enVol++;return file=file.then(async()=>{try{const r=await api("prix",{ref:o.ref,...corps});if(enVol===1)F=await api("fiches");return r}
+  catch(e){dire("Non enregistré : "+e.message,{erreur:true});F=await api("fiches").catch(()=>F);return false}finally{if(!--enVol)rendre()}})}
+async function estimer(quoi){const refs=quoi==="un"?[courant().ref]:aEstimer().map(x=>x.ref);
+  try{await api("generer",{refs,quoi:"prix"});await charger();dire(refs.length>1?`${refs.length} estimations lancées`:"Estimation lancée")}catch(e){dire("Non lancé : "+e.message,{erreur:true})}}
+async function appliquer(){const o=courant();await file;const f=fichesDe(o)[0],x=E.objets.filter(x=>x!==o&&!pret(x)).flatMap(fichesDe);
+  if(x.some(y=>y.conditions.length||y.precisions)&&!confirm("Remplacer les conditions et précisions déjà saisies sur les objets pas encore prêts ?"))return;
+  const r=await vendre({type:"appliquer"},o);if(r)dire(`Conditions reprises sur ${pl(r.n,"objet")}`)}
+async function validerPrix(){const o=courant(),b=$("[data-o=valider]");if(!o||fini||b.disabled)return;
+  const t=document.activeElement;if(t&&t.dataset.vente)t.blur();const saisie=enVol>0;if(await file===false&&saisie)return;
+  if(!pret(o)){b.disabled=true;if(!await vendre({type:"valider"},o)){b.disabled=false;return}dire(`Objet ${no(o)} prêt`)}
+  if(ici!==o.num)return;const i=E.objets.indexOf(courant()),x=[...E.objets.slice(i+1),...E.objets.slice(0,i)].find(x=>decrit(x)&&!pret(x));x?aller(x.num):(fini=true,rendre())}
 // le titre s'enregistre sans redessiner la page : un clic en cours n'est pas perdu
 function nommer(v){const o=courant();file=file.then(async()=>{try{await api("action",{type:"titre",num:o.num,titre:v});const x=E.objets.find(x=>x.num===o.num);
     if(x)Object.assign(x,{titre:v.trim(),titre_ok:false,enregistre:false});E.annulable=true;$("#annuler").disabled=false;rendreMenu();if(o.valide)veiller()}
@@ -364,10 +411,10 @@ function nommer(v){const o=courant();file=file.then(async()=>{try{await api("act
 async function reessayer(){try{await api("reessayer",{});await charger()}catch(e){dire(e.message,{erreur:true})}}
 async function retirer(ref){try{await api("retirer",{ref});F=await api("fiches");rendre();dire(`Fiche ${n3(ref)} passée en « Retiré »`)}catch(e){dire("Non modifié : "+e.message,{erreur:true})}}
 // suit l'enregistrement automatique jusqu'au bout, puis relit les fiches
-const enGen=g=>Object.values(g||{}).some(x=>x.etat==="attente"||x.etat==="cours");
+const enGen=g=>Object.values(g||{}).some(occupe);
 async function veiller(){if(veille||!(enGen(E.generation)||E.envoi.en_cours||E.envoi.restant&&!Object.keys(E.envoi.erreurs).length||E.objets.some(o=>o.valide&&!o.enregistre&&!o.titre_ok)))return;veille=true;let r=0,avant=JSON.stringify(E.generation);
   try{for(;;){await new Promise(f=>setTimeout(f,1200));let s;try{s=await api("suivi");r=0}catch(e){if(++r>5)throw e;continue}
-      const g=JSON.stringify(s.generation);if(g!==avant&&!tire){avant=g;await file;E=await api("etat");rendre()}
+      const g=JSON.stringify(s.generation);if(g!==avant&&!tire){avant=g;await file;E=await api("etat");if(etape===3)F=await api("fiches");rendre()}
       if(!(s.envoi&&s.envoi.en_cours)&&!enGen(s.generation))break}
     F=await api("fiches");await file;if(!tire){E=await api("etat");rendre()}}
   catch(e){dire("L'outil de revue ne répond plus : "+e.message,{erreur:true})}finally{veille=false}}
@@ -421,21 +468,21 @@ $("#b-cat").onclick=async()=>{try{F=await api("fiches");await charger()}catch(e)
     et(!v,v?`${pl(v,"objet")} à valider : absent${v>1?"s":""} du catalogue sans fiche`:"Objets validés")+
     et(!att,att?`${pl(att,"objet")} pas encore enregistré${att>1?"s":""}`:"Tout est enregistré dans Immich et Airtable")+
     et(E.objets.every(decrit),E.objets.every(decrit)?"Descriptions validées":`${pl(E.objets.filter(o=>!decrit(o)).length,"objet")} sans description validée`)+
-    et(F.length&&!p,p?`${pl(p,"fiche")} pas encore « Prêt » : absente${p>1?"s":""} de la version finale`:"Fiches prêtes",`<a class="bt" target="_blank" href="${AT}pagjb2ia0nSyVn4Iu">Ouvrir Airtable</a>`)+
+    et(F.length&&!p,p?`${pl(p,"fiche")} pas encore « Prêt » : absente${p>1?"s":""} de la version finale`:"Fiches prêtes",(p?`<button data-etape="3">Prix et conditions</button>`:"")+`<a class="bt" target="_blank" href="${AT}pagjb2ia0nSyVn4Iu">Ouvrir Airtable</a>`)+
     (sp?et(true,`${pl(sp,"fiche")} sans prix : « Prix sur demande » dans la version finale`):"");
   $("#c-vu").checked=false;liensPdf();if(!$("#dcat").open)$("#dcat").showModal()};
 const liensPdf=()=>{const non=E.envoi.restant>0;$("#a-br").classList.toggle("non",non);$("#a-fin").classList.toggle("non",non||!$("#c-vu").checked);
   for(const [a,v] of [["#a-br",non],["#a-fin",non||!$("#c-vu").checked]]){$(a).setAttribute("aria-disabled",v);$(a).tabIndex=v?-1:0}};
-$("#c-vu").onchange=liensPdf;$("#cat-x").onclick=()=>$("#dcat").close();$("#etapes").onclick=ev=>{if(ev.target.closest("[data-controle]"))travail("completer",{})};
+$("#c-vu").onchange=liensPdf;$("#cat-x").onclick=()=>$("#dcat").close();$("#etapes").onclick=ev=>{if(ev.target.closest("[data-etape]")){$("#dcat").close();return passer(3)}if(ev.target.closest("[data-controle]"))travail("completer",{})};
 document.addEventListener("keydown",ev=>{if($("dialog[open]"))return;const champ=/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName);
   if(cour){if(ev.key==="Escape")fermer();else if(!champ&&ev.key==="ArrowLeft")bouger(-1);else if(!champ&&ev.key==="ArrowRight")bouger(1);
     else if(ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();bouger(1)}return}
-  if(etape===2&&vue==="objet"&&ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();return validerDescription()}
+  if(etape>1&&vue==="objet"&&ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();return valider()}
   if(ev.target.tagName==="INPUT"&&ev.target.closest("#liste")&&ev.key==="Enter")return ev.target.blur();
   if(champ||ev.ctrlKey||ev.metaKey||ev.altKey)return;
   if(ev.key==="Escape")return commande("aucun");
   if(vue==="objet"&&!fini){if(ev.key==="ArrowLeft")return voisin(-1);if(ev.key==="ArrowRight")return voisin(1);if(ev.key==="Enter"&&!ev.target.closest("button,a,summary"))return valider()}
-  if(etape===2&&vue==="objet")return;
+  if(etape>1&&vue==="objet")return;
   const a={n:"nouvel_objet",f:"fusionner",d:"choisir",p:"principale",v:"ensemble",e:"ecart",u:"annuler"}[ev.key.toLowerCase()];
   if(a){ev.preventDefault();commande(a)}});
 (async()=>{let prep;try{try{await suivreTravail(true)}catch(e){prep=e}
@@ -443,5 +490,5 @@ document.addEventListener("keydown",ev=>{if($("dialog[open]"))return;const champ
     let v;try{v=localStorage.getItem("revue-vue")}catch{}
     vue=E.objets.every(o=>o.valide)||(v==="lot"&&E.objets.some(o=>o.valide))||!E.refs?"lot":"objet";ici=(E.objets.find(o=>!o.valide)||E.objets[0]||{}).num??null;rendre()}
   catch(e){$("#pied").hidden=true;$("#liste").innerHTML=`<div class="fin"><h2>Lot indisponible</h2><p>${esc(e.message)}</p><div class="act"><a class="bt" href="/">Retour aux lots</a></div></div>`;return}
-  try{F=await api("fiches");await charger();if(E.objets.length&&E.objets.every(o=>o.valide)&&!E.objets.every(decrit))passer(2)}catch(e){dire("Fiches Airtable indisponibles : "+e.message,{erreur:true})}})();
+  try{F=await api("fiches");await charger();if(E.objets.length&&E.objets.every(o=>o.valide)){if(!E.objets.every(decrit))passer(2);else if(!E.objets.every(pret))passer(3)}}catch(e){dire("Fiches Airtable indisponibles : "+e.message,{erreur:true})}})();
 </script></body></html>

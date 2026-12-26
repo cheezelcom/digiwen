@@ -12,7 +12,8 @@ BASE, TABLE = "appuWEU2yLJFHtYC9", "tblS5OMK2l98Stgv8"
 CHAMPS = {"titre": "fldOKjUg4gmW373au", "sku": "fldtPsfpB3ji7xx50", "statut": "fldbHKIGnk6t1vYiZ",
           "prix": "fld5bLMXJ20FrNE8c", "estime": "flddHd0DhoHQjA0IP", "description": "fldE0BepkU4yIATzb",
           "notes": "fldh0n5SfgE3LvvZL", "apercu": "fld1pSlepWHteS4tS", "marque": "fldfXBlydiTuD2wNT",
-          "categorie": "fldS6xmjBNsdeFoo3", "etat": "fldtAzRszxoH5lWkR", "etiquette": "fldfxkb3P9Bogx2Rr"}
+          "categorie": "fldS6xmjBNsdeFoo3", "etat": "fldtAzRszxoH5lWkR", "etiquette": "fldfxkb3P9Bogx2Rr",
+          "estimation": "flddsrSCQVIwj6qvM", "conditions": "fldg66nHmw6NpKGJu", "precisions": "fldLjuWdtc0gbHDTl"}
 
 
 def cle_airtable():
@@ -31,6 +32,7 @@ def fiche(enreg):
     for k in ("statut", "etat"):
         if isinstance(f[k], dict):
             f[k] = f[k]["name"]
+    f["conditions"] = [c["name"] if isinstance(c, dict) else c for c in f["conditions"] or []]
     return f | {"id": enreg["id"]}
 
 

@@ -86,20 +86,28 @@ def rangee(photos, colonnes, largeur, align="LEFT"):
     return t
 
 
+def euros(v):
+    return (f"{v:,.0f}" if v == int(v) else f"{v:,.2f}").replace(",", "\u00a0").replace(".", ",") + "\u00a0€"
+
+
 def bloc(f, ids, brouillon):
     intro, details = textes(f["description"])
     if f["prix"] is not None:
-        prix = f"{f['prix']:g} €"
+        prix = euros(f["prix"]) + (" (négociable)" if "Prix négociable" in f["conditions"] else "")
     elif not brouillon:
         prix = "Prix sur demande"
     elif f["estime"] is not None:
-        prix = f"Estimation : {f['estime']:g} € (non validée)"
+        prix = f"Estimation : {euros(f['estime'])} (non validée)"
     else:
         prix = "Prix sur demande"
     droite = [Paragraph(f"Réf. {f['sku'][-3:]}" + (f" · {escape(f['statut'] or '')}" if brouillon else "")
                         + (f" · <b>{escape(f['alerte'])}</b>" if f["alerte"] else ""), REF),
               Paragraph(escape(f["titre"] or "Sans titre"), TITRE), Paragraph(prix, PRIX), Paragraph(escape(intro), TEXTE)]
     droite += [Paragraph(f"<b>{k} :</b> {escape(v)}", TEXTE) for k, v in details]
+    vente = " · ".join(c for c in f["conditions"] if c != "Prix négociable")
+    vente = "\n".join(x for x in (vente, f["precisions"]) if x)
+    if vente:
+        droite.append(Paragraph("<b>Conditions :</b> " + escape(vente).replace("\n", "<br/>"), TEXTE))
     gauche = [Paragraph("Photo indisponible", REF)]
     if ids:
         gauche = [image_pdf(ids[0], 70 * mm, 48 * mm)]

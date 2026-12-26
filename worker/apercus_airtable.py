@@ -45,7 +45,7 @@ def main():
             ignorees += 1
             continue
         try:
-            ids = photos_objet(f["notes"], etat, album)
+            ids = photos_objet(f, etat, album)
             if not ids:
                 raise ValueError("aucune photo dans l'album")
             if ids[0] not in {o["principale"] for o in etat["objets"]}:

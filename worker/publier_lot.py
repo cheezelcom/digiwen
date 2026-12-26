@@ -23,12 +23,15 @@ BASE_URL = os.environ.get("CATALOGUE_BASE_URL", "https://catalogue.digiwen.com")
 MAX_PX, THUMB_PX, QUALITY = 1600, 400, 85
 
 
-def api(path, body=None, raw=False):
+def api(path, body=None, raw=False, methode=None):
     key = Path(KEY_FILE).read_text().strip()
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(IMMICH + path, data=data, headers={"x-api-key": key, "Content-Type": "application/json"})
+    req = urllib.request.Request(IMMICH + path, data=data,
+                                 headers={"x-api-key": key, "Content-Type": "application/json"},
+                                 method=methode)
     with urllib.request.urlopen(req, timeout=120) as r:
-        return r.read() if raw else json.load(r)
+        corps = r.read()
+    return corps if raw else (json.loads(corps) if corps else None)
 
 
 def album_assets(album_id):

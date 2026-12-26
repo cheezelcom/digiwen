@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Digiwen — lots</title>
+<style>
+:root{--bg:#f6f5ef;--ink:#14232c;--mute:#5b6870;--line:#d9dccf;--ok:#1f8a4c;--brown:#a8551b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit;min-height:40px;border-radius:8px;border:1px solid #c4c8bb;background:#fff;padding:0 12px}button{cursor:pointer}button:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2b7bb9;outline-offset:1px}.go{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+header{background:#fff;border-bottom:3px solid var(--brown);padding:10px 24px;display:flex;align-items:center;justify-content:space-between}h1{margin:0;font-size:20px}
+main{padding:24px;max-width:1200px;margin:auto}#lots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.lot{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;color:inherit;text-decoration:none;display:block}a.lot:hover{border-color:var(--ink)}
+.ph{display:grid;grid-template-columns:repeat(4,1fr);height:92px;background:#e2e3da}.ph img{width:100%;height:92px;object-fit:cover}
+.tx{padding:12px 14px}.tx b{display:block;font-size:16px}.tx small{color:var(--mute)}.bar{height:8px;border-radius:4px;background:#e2e3da;margin:10px 0 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.err{color:#a3221a}.vide{color:var(--mute);padding:40px 0;text-align:center}
+dialog{border:0;border-radius:12px;padding:20px;width:min(620px,94vw);max-height:92vh;color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.5)}h2{margin:0 0 12px;font-size:19px}
+fieldset{border:0;padding:0;margin:0 0 14px;min-width:0}legend,.lb{font-weight:600;margin-bottom:6px;display:block}.duo{display:flex;gap:8px}.duo>*{flex:1;min-width:0}input,select{width:100%}
+#src{height:min(270px,34vh);overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.s{display:flex;gap:10px;align-items:center;padding:6px 10px;cursor:pointer;border-bottom:1px solid #ecebe3}.s:hover{background:var(--bg)}.s:has(:checked){background:#dcefe2}.s input{width:auto;min-height:0;flex:none}.s img,.s i{width:44px;height:44px;object-fit:cover;border-radius:5px;background:#e2e3da;flex:none}.s span{flex:1;min-width:0;overflow-wrap:anywhere}.s small{color:var(--mute);display:block}
+.fin{display:flex;gap:8px;justify-content:flex-end;align-items:center}.fin p{flex:1;margin:0}
+</style></head><body><header><h1>Digiwen · lots</h1><button class="go" id="neuf">+ Nouveau lot</button></header>
+<main><div id="lots">Chargement…</div></main>
+<dialog id="d"><h2>Nouveau lot</h2><form>
+<fieldset><legend>Photos</legend><input id="q" type="search" placeholder="Chercher un album ou un dossier Immich" aria-label="Chercher un album ou un dossier"><div id="src"></div></fieldset>
+<fieldset><legend>Propriétaire</legend><select id="prop" aria-label="Propriétaire"></select><div class="duo" id="np" hidden style="margin-top:8px"><input id="p-nom" placeholder="Nom" aria-label="Nom du propriétaire"><input id="p-code" placeholder="Code court, ex. SAM" maxlength="12" aria-label="Code court"></div></fieldset>
+<div class="duo"><fieldset><label class="lb" for="lieu">Lieu</label><input id="lieu" placeholder="ex. Saint-Martin" maxlength="24"></fieldset><fieldset><label class="lb" for="job">Nom du lot</label><input id="job" maxlength="60"></fieldset></div>
+<div class="fin"><p class="err" id="msg" role="alert"></p><button type="button" id="x">Annuler</button><button class="go" id="ok">Créer et regrouper</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s),esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));let S=null,L=[],libre=false,minuterie;
+const pl=(n,m)=>`${n} ${m}${n>1?"s":""}`;
+async function api(c,b){const r=await fetch("/api/"+c,b?{method:"POST",body:JSON.stringify(b)}:{});const j=await r.json();if(!r.ok||j.erreur)throw new Error(j.erreur||"erreur "+r.status);return j}
+function carte(l){const t=l.travail||{},av=l.pret&&!l.ancien;
+  const tx=t.en_cours?esc(t.etape):l.pret?`${pl(l.objets,"objet")} · ${pl(l.photos,"photo")}${av?` · ${l.valides} validé${l.valides>1?"s":""}`:""}`:t.erreur?`<span class="err">Préparation interrompue : ${esc(t.erreur)}</span>`:"Préparation à relancer";
+  const corps=`<div class="ph">${(l.couvertures||[]).map(p=>`<img src="/v/${l.job}/${p}.webp" alt="" loading="lazy">`).join("")}</div><div class="tx"><b>${esc(l.job)}</b><small>${tx}</small>${av?`<div class="bar"><i style="width:${l.objets?l.valides/l.objets*100:0}%"></i></div>`:""}${l.pret||t.en_cours?"":`<p><button data-prep="${l.job}">Relancer la préparation</button></p>`}</div>`;
+  return l.pret||t.en_cours?`<a class="lot" href="/job/${l.job}/">${corps}</a>`:`<div class="lot">${corps}</div>`}
+async function lister(){clearTimeout(minuterie);try{L=await api("lots");$("#lots").innerHTML=L.map(carte).join("")||`<p class="vide">Aucun lot. Commence par « Nouveau lot ».</p>`;if(L.some(l=>(l.travail||{}).en_cours))minuterie=setTimeout(lister,1500)}
+  catch(e){$("#lots").innerHTML=`<p class="err">Chargement impossible : ${esc(e.message)}</p>`}}
+$("#lots").onclick=async ev=>{const b=ev.target.closest("[data-prep]");if(!b)return;b.disabled=true;try{await api(b.dataset.prep+"/preparer",{});location="/job/"+b.dataset.prep+"/"}catch(e){alert(e.message);b.disabled=false}};
+function lister_sources(){const q=$("#q").value.toLowerCase(),c=($("#src :checked")||{}).value;
+  $("#src").innerHTML=S.albums.filter(a=>a.nom.toLowerCase().includes(q)).map(a=>`<label class="s"><input type="radio" name="s" value="a:${a.id}">${a.photo?`<img src="/vignette/${a.photo}.webp" alt="" loading="lazy">`:"<i></i>"}<span>${esc(a.nom)}<small>Album · ${pl(a.n,"élément")}${a.date?" · "+a.date.split("-").reverse().join("/"):""}</small></span></label>`).join("")+
+    S.dossiers.filter(d=>d.toLowerCase().includes(q)).slice(0,200).map(d=>`<label class="s"><input type="radio" name="s" value="d:${esc(d)}"><i></i><span>${esc(d.split("/").pop()||d)}<small>Dossier · ${esc(d)}</small></span></label>`).join("")||`<p class="vide">Rien ne correspond.</p>`;
+  const r=[...document.querySelectorAll("#src input")].find(i=>i.value===c);if(r)r.checked=true}
+const code=()=>$("#prop").value==="+"?$("#p-code").value.toUpperCase():(S.proprietaires.find(p=>p.id===$("#prop").value)||{}).code||"";
+function nommer(){if(libre)return;const net=t=>t.normalize("NFD").replace(/[^A-Za-z0-9]/g,"").toUpperCase(),b=[net(code()),net($("#lieu").value)].filter(Boolean).join("-");let n=1;while(L.some(l=>l.job===`${b}-${String(n).padStart(2,"0")}`))n++;$("#job").value=b?`${b}-${String(n).padStart(2,"0")}`:""}
+$("#neuf").onclick=async()=>{$("#msg").textContent="";$("#src").textContent="Chargement des albums…";$("#ok").disabled=true;$("#d").showModal();
+  try{S=await api("sources");lister_sources();$("#prop").innerHTML=S.proprietaires.map(p=>`<option value="${p.id}">${esc(p.nom)}</option>`).join("")+`<option value="+">Nouveau propriétaire…</option>`;$("#np").hidden=$("#prop").value!=="+";nommer();$("#ok").disabled=false}
+  catch(e){$("#src").textContent="";$("#msg").textContent="Immich ou Airtable indisponible : "+e.message}};
+$("#q").oninput=lister_sources;$("#prop").onchange=()=>{$("#np").hidden=$("#prop").value!=="+";nommer()};$("#p-code").oninput=$("#lieu").oninput=nommer;$("#job").oninput=()=>libre=!!$("#job").value;$("#x").onclick=()=>$("#d").close();
+$("#q").onkeydown=ev=>{if(ev.key==="Enter")ev.preventDefault()};
+$("#d form").onsubmit=async ev=>{ev.preventDefault();const c=($("#src :checked")||{}).value,job=$("#job").value.trim().toUpperCase();if(!c)return $("#msg").textContent="Choisis un album ou un dossier.";
+  const p=$("#prop").value;$("#ok").disabled=true;$("#msg").textContent="Création…";
+  try{await api("lots",{job,source:c[0]==="a"?{album:c.slice(2)}:{dossier:c.slice(2)},proprietaire:p==="+"?{nom:$("#p-nom").value.trim(),code:$("#p-code").value.trim().toUpperCase()}:{id:p}});location="/job/"+job+"/"}
+  catch(e){$("#msg").textContent=e.message;$("#ok").disabled=false}};
+lister();
+</script></body></html>

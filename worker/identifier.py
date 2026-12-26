@@ -67,9 +67,8 @@ def identifier(job, objet):
     travail.mkdir(parents=True, exist_ok=True)
     chemins, legs, rels, ben = [], {}, [], legendes(job)
     for i, pid in enumerate(objet["photos"], 1):
-        f = travail / f"{i:02d}.jpg"
-        if not f.exists():
-            f.write_bytes(immich(f"/assets/{pid}/thumbnail?size=preview", raw=True))
+        f = travail / f"{i:02d}.jpg"  # réécrite à chaque fois : le rang des photos change avec les corrections
+        f.write_bytes(immich(f"/assets/{pid}/thumbnail?size=preview", raw=True))
         chemins.append(f"{i}. {f}")
         if (l := ben.get(pid, {}).get("d")):
             legs[i] = l

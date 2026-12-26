@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Catalogue PDF d'un lot, à partir des fiches Airtable et des photos Immich. Rien n'est publié ni envoyé.
 
-- brouillon (défaut) : toutes les fiches, mention « BROUILLON », prix estimé si « Prix » est vide. Usage interne.
-- --final : seulement les fiches « Prêt » avec un « Prix » rempli par Ben. Exige --photos-verifiees, à ne donner
-  qu'après avoir contrôlé dans le brouillon qu'aucune photo n'est sensible.
+- brouillon (défaut) : toutes les fiches sauf « Retiré », mention « BROUILLON », prix estimé si « Prix » est vide.
+  Usage interne.
+- --final : seulement les fiches « Prêt ». Un « Prix » laissé vide par Ben devient « Prix sur demande ». Exige
+  --photos-verifiees, à ne donner qu'après avoir contrôlé dans le brouillon qu'aucune photo n'est sensible.
 
 Photos : toutes celles de l'objet marquées « PDF » dans la revue ET présentes dans l'album du lot, jamais le reste d'une
 pile. Le brouillon signale les photos qui manquent dans l'album ; la version finale s'arrête s'il y en a.
@@ -89,10 +90,12 @@ def bloc(f, ids, brouillon):
     intro, details = textes(f["description"])
     if f["prix"] is not None:
         prix = f"{f['prix']:g} €"
+    elif not brouillon:
+        prix = "Prix sur demande"
     elif f["estime"] is not None:
         prix = f"Estimation : {f['estime']:g} € (non validée)"
     else:
-        prix = "Prix à définir"
+        prix = "Prix sur demande"
     droite = [Paragraph(f"Réf. {f['sku'][-3:]}" + (f" · {escape(f['statut'] or '')}" if brouillon else "")
                         + (f" · <b>{escape(f['alerte'])}</b>" if f["alerte"] else ""), REF),
               Paragraph(escape(f["titre"] or "Sans titre"), TITRE), Paragraph(prix, PRIX), Paragraph(escape(intro), TEXTE)]
@@ -138,29 +141,29 @@ def main():
     ap.add_argument("--job", required=True)
     ap.add_argument("--articles", help="export JSON des fiches (défaut : API Airtable)")
     ap.add_argument("--titre", default="Catalogue", help="titre visible : ne pas y mettre le nom du propriétaire")
-    ap.add_argument("--final", action="store_true", help="version à diffuser : fiches « Prêt » avec un prix validé")
+    ap.add_argument("--final", action="store_true", help="version à diffuser : fiches « Prêt »")
     ap.add_argument("--photos-verifiees", action="store_true", help="les photos du brouillon ont été contrôlées")
     a = ap.parse_args()
     if a.final and not a.photos_verifiees:
         sys.exit("--final exige --photos-verifiees : contrôler d'abord les photos dans le brouillon.")
 
-    fiches = lire_fiches(a.job, a.articles)
+    fiches = [f for f in lire_fiches(a.job, a.articles) if f["statut"] != "Retiré"]
     if a.final:
-        fiches = [f for f in fiches if f["statut"] == "Prêt" and f["prix"] is not None]
+        fiches = [f for f in fiches if f["statut"] == "Prêt"]
     if not fiches:
-        sys.exit("Aucune fiche à exporter" + (" : il faut le statut « Prêt » et un « Prix »." if a.final else "."))
+        sys.exit("Aucune fiche à exporter" + (" : il faut le statut « Prêt »." if a.final else "."))
 
     etat = lire_etat(a.job)
     album = {x["id"] for x in album_assets(etat["album"])}
-    photos = {f["sku"]: photos_objet(f["notes"], etat, album) for f in fiches}
+    photos = {f["sku"]: photos_objet(f, etat, album) for f in fiches}
     principales = {o["principale"] for o in etat["objets"]}
     for f in fiches:
-        ids, manque = photos[f["sku"]], len(photos_objet(f["notes"], etat)) - len(photos[f["sku"]])
+        ids, manque = photos[f["sku"]], len(photos_objet(f, etat)) - len(photos[f["sku"]])
         f["alerte"] = (f"{manque} photo(s) absente(s) de l'album" if manque else "") + (
             ", dont la principale" if manque and ids and ids[0] not in principales else "")
     if a.final and (autres := [f["sku"] for f in fiches if f["alerte"]]):
         sys.exit("Version finale annulée : photos de la revue absentes de l'album pour " + ", ".join(autres)
-                 + ". Clique d'abord « Mettre à jour » dans l'outil de revue.")
+                 + ". Ouvre le lot dans l'outil de revue et attends « Enregistré ».")
     if sans := [f["sku"] for f in fiches if not photos[f["sku"]]]:
         print("Sans photo dans l'album :", ", ".join(sans), file=sys.stderr)
         if a.final:

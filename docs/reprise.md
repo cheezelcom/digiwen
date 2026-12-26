@@ -57,7 +57,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 - À vérifier en réel sur paprika : droits de la clé Immich (`face.read`, lecture OCR, dossiers, `album.create`), qualité du regroupement et du repérage des photos sensibles. Si un contrôle est impossible, l'écran l'indique.
 - Ben a trouvé l'étape 1 « pas mal » (26/12), sans dire s'il a essayé un vrai lot. **Étape 2** codée et testée avec de faux services.
-- Ensuite, **étape 3** : prix (facultatif) et conditions particulières, puis statut « Prêt » depuis l'outil. Puis catalogue, annonces en masse, fiche individuelle. À demander à Ben : quelles conditions, et Facebook ou Leboncoin d'abord.
+- Ensuite, **étape 3** : prix (facultatif) et conditions particulières, puis statut « Prêt » depuis l'outil. Puis catalogue, annonces en masse, fiche individuelle. Question de Ben le 26/12 : l'étape 3 relève-t-elle d'un CRM, sur un onglet à part ? Proposition faite, accord attendu : prix et conditions restent sur la fiche (onglet 3) ; le suivi commercial (acheteurs, offres, vente, reversement au propriétaire) irait plus tard dans un onglet « Ventes ». Ne pas commencer « Ventes » sans son accord. À demander à Ben : quelles conditions, et Facebook ou Leboncoin d'abord.
 
 1. Ben valide les prix (champ Prix, puis statut « Prêt »). Fait le 24/12 : les 39 fiches sont « Prêt » avec un prix validé (1 819 €). Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.
 2. Contrôler de nouveau les photos du brouillon (il en contient plus depuis le 26/12), puis créer la version finale depuis « Catalogue » (aucune publication sans l'accord de Ben).

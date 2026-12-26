@@ -38,7 +38,11 @@ h2 button{margin-left:auto;min-height:30px;font-size:13px;font-weight:400}
 .t:hover button,.t button:focus-visible,.t .st.on{opacity:1}
 .t .st{left:4px}.t .st.on{background:var(--ok)}.t .ec{right:4px}.t .lo{right:38px}
 .t span{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 5px;border-radius:4px}
-.t .pdf{right:auto;left:4px;background:var(--ok)}
+.t .pdf{top:auto;bottom:4px;left:4px;width:auto;min-height:22px;padding:0 6px;font-size:11px;border-radius:4px;opacity:1;background:rgba(20,35,44,.72);text-decoration:line-through}.t .pdf.on{background:var(--ok);text-decoration:none}
+.t.hors>img{opacity:.45}
+.et{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.et span{flex:1}.et i{font-style:normal;width:20px;color:var(--brown)}.et.ok i{color:var(--ok)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}a.bt{display:inline-flex;align-items:center;min-height:36px;border-radius:8px;border:1px solid #c4c8bb;padding:0 12px;color:inherit;text-decoration:none}a.bt.go{color:#fff}a.bt.non{opacity:.4;pointer-events:none}
+dialog p{margin:8px 0}dialog label{display:flex;gap:8px;align-items:center;margin:12px 0}
 .cible{outline:3px solid var(--acc);outline-offset:-3px;background:#fbe3f0!important}
 #barre{position:fixed;z-index:6;bottom:16px;left:calc(50% + 145px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);width:max-content;max-width:calc(100vw - 330px)}
 select{height:36px;border:1px solid #c4c8bb;border-radius:8px;background:#fff;padding:0 6px}
@@ -62,19 +66,24 @@ dialog h3{margin:0 0 10px}#ch-q{width:100%;height:40px;border:1px solid #c4c8bb;
 <button id="doublons" title="Propose les prises presque identiques de chaque objet">Doublons</button>
 <select id="taille" title="Taille des photos" aria-label="Taille des photos"><option value="110">Petites</option><option value="150">Moyennes</option><option value="220">Grandes</option></select>
 <button id="b-aide">Aide</button>
-<a href="/job/__JOB__/catalogue.pdf" target="_blank" title="Brouillon interne, régénéré à chaque clic (quelques secondes)">Catalogue PDF</a>
-<button class="go" id="appliquer">Appliquer dans Immich</button></header>
+<button id="maj">Mettre à jour</button><button id="b-cat">Catalogue</button></header>
 <div id="corps"><nav aria-label="Objets"><input id="q" type="search" placeholder="Chercher un objet, une réf." aria-label="Chercher un objet"><div id="menu"></div></nav><main id="liste">Chargement…</main></div>
 <div id="barre" hidden></div>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 <dialog id="choix"><h3>Déplacer vers…</h3><input id="ch-q" type="search" placeholder="N° d'objet, réf. ou titre" aria-label="Chercher l'objet de destination"><div id="ch-l"></div><button id="ch-x">Fermer</button></dialog>
+<dialog id="dmaj"><h3>Mettre à jour Immich et Airtable</h3><p>Range les photos dans l'album et les piles Immich, puis remplace dans Airtable les photos principales qui ont changé. Rien n'est supprimé ni publié.</p>
+<label id="l-fic"><input type="checkbox" id="c-fic" checked><span></span></label><div class="act"><button class="go" id="maj-ok">Mettre à jour</button><button id="maj-x">Fermer</button></div></dialog>
+<dialog id="dcat"><h3>Catalogue PDF</h3><div id="etapes"></div><label><input type="checkbox" id="c-vu"> J'ai contrôlé toutes les photos du brouillon</label>
+<div class="act"><a class="bt" id="a-br" target="_blank" href="/job/__JOB__/catalogue.pdf">Ouvrir le brouillon</a><a class="bt go" id="a-fin" target="_blank" href="/job/__JOB__/catalogue-final.pdf">Créer la version finale</a><button id="cat-x">Fermer</button></div></dialog>
 <dialog id="aide"><h3>Comment réorganiser</h3><dl>
 <dt>Glisser une photo</dt><dd>Sur un objet, à droite ou dans la liste de gauche : elle le rejoint. Entre deux photos : elle prend cette place. Si la photo fait partie d'une sélection, toute la sélection suit.</dd>
 <dt>★ sur une photo</dt><dd>En fait la principale de son objet.</dd>
 <dt>✕ sur une photo</dt><dd>L'écarte. Rien n'est supprimé dans Immich.</dd>
 <dt>⤢ ou double-clic</dt><dd>Agrandit la photo, avec légende et relevé.</dd>
 <dt>Clic, Maj+clic</dt><dd>Sélectionne une photo, une plage. Les actions apparaissent en bas.</dd>
-<dt>Étiquette « PDF »</dt><dd>La principale et les trois photos suivantes sont celles du catalogue, si elles sont dans l'album du lot.</dd>
+<dt>Étiquette « PDF »</dt><dd>Verte : la photo sort dans le catalogue, dans l'ordre affiché. Un clic la retire ou la remet, sans l'écarter de l'objet. Les relevés (étiquettes, plaques) sont retirés par défaut.</dd>
+<dt>Mettre à jour</dt><dd>À faire après le tri : envoie les changements dans Immich et Airtable, et crée les fiches manquantes.</dd>
+<dt>Catalogue</dt><dd>Montre ce qu'il reste à faire, puis ouvre le brouillon ou la version finale.</dd>
 <dt>Clavier</dt><dd>N nouvel objet · D déplacer · F fusionner · P principale · E écarter · V vue d'ensemble · U annuler · Échap désélectionner. Photo agrandie : ← et →.</dd></dl><button id="aide-x">Fermer</button></dialog>
 <div id="zoom" hidden><img alt=""><div id="fiche">
 <strong id="fz-titre"></strong>
@@ -87,11 +96,12 @@ dialog h3{margin:0 0 10px}#ch-q{width:100%;height:40px;border:1px solid #c4c8bb;
 <small>La légende et le relevé sont enregistrés quand tu changes de photo ou fermes.</small>
 </div></div>
 <script>
-const JOB="__JOB__";let E=null,F=[],sel=new Set(),ordre=[],dernier=null,cour=null,doubles=null,ouverts=new Set(),tire=null;
+const JOB="__JOB__";let E=null,F=[],sel=new Set(),ordre=[],dernier=null,cour=null,doubles=null,ouverts=new Set(),tire=null,suivi=false;
 const BACS={ensemble:"Vues d'ensemble",ecart:"Écartées"};
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const n3=n=>String(n).padStart(3,"0"),pl=(n,m)=>`${n} ${m}${n>1?"s":""}`;
+const auPdf=(id,o)=>o.principale===id||((E.catalogue||{})[id]??!((E.details||{})[id]||{}).r);
 const mini=id=>`/v/${JOB}/${id}.webp`;
 const fichesDe=o=>F.filter(f=>f.photo&&o.photos.includes(f.photo));
 const objetDe=id=>E.objets.find(o=>o.photos.includes(id));
@@ -106,10 +116,10 @@ async function api(chemin,corps){const r=await fetch(`/api/${JOB}/${chemin}`,cor
   const j=await r.json();if(!r.ok||j.erreur)throw new Error(j.erreur||"erreur "+r.status);return j}
 async function charger(){E=await api("etat");sel=new Set([...sel].filter(p=>E.infos[p]));rendre()}
 
-function tuile(id,o,k){const i=E.infos[id]||{},d=(E.details||{})[id]||{},pr=o&&id===o.principale;
-  return `<div class="t${pr?" pr":""}" draggable="true" data-id="${id}"><img src="${mini(id)}" loading="lazy" alt="">
+function tuile(id,o){const sort=o&&(!F.length||fichesDe(o).length),au=sort&&auPdf(id,o);const i=E.infos[id]||{},d=(E.details||{})[id]||{},pr=o&&id===o.principale;
+  return `<div class="t${pr?" pr":""}${sort&&!au?" hors":""}" draggable="true" data-id="${id}"><img src="${mini(id)}" loading="lazy" alt="">
 ${o?`<button class="st${pr?" on":""}" title="${pr?"Photo principale":"Choisir comme principale"}">★</button>`:""}<button class="lo" title="Agrandir">⤢</button>${E.ecart.includes(id)?"":`<button class="ec" title="Écarter">✕</button>`}
-${o&&k<4&&(!F.length||fichesDe(o).length)?`<span class="pdf" title="Sort dans le catalogue si elle est dans l'album">PDF</span>`:""}<span>${d.d?"📝 ":""}${d.r?"🔎 ":""}${esc((i.h||"").slice(6))}</span></div>`}
+${sort?`<button class="pdf${au?" on":""}" title="${pr?"La principale sort toujours":au?"Sort dans le catalogue : cliquer pour la retirer":"Ne sort pas dans le catalogue : cliquer pour la remettre"}">PDF</button>`:""}<span>${d.d?"📝 ":""}${d.r?"🔎 ":""}${esc((i.h||"").slice(6))}</span></div>`}
 function rendre(){
   // repère : la première section visible garde sa place à l'écran après la mise à jour
   const rep=$$("#liste section").find(s=>s.getBoundingClientRect().bottom>70),y=rep&&rep.getBoundingClientRect().top;
@@ -117,13 +127,13 @@ function rendre(){
   const objets=doubles?E.objets.filter(o=>o.photos.some(p=>doubles.has(p))):E.objets;
   if(neuf.length&&!doubles){ordre.push(...neuf);h+=`<section class="neuf" id="s-neuf"><h2>À trier <small>${pl(neuf.length,"photo")}</small></h2><div class="r">${neuf.map(p=>tuile(p)).join("")}</div></section>`}
   for(const o of objets){ordre.push(...o.photos);
-    h+=`<section id="s-${o.num}" data-num="${o.num}"><h2>${esc(titre(o))} <small>${esc([sous(o),pl(o.photos.length,"photo")].filter(Boolean).join(" · "))}</small><button data-tout="${o.num}">Tout sélectionner</button></h2><div class="r">${o.photos.map((p,k)=>tuile(p,o,k)).join("")}</div></section>`}
+    h+=`<section id="s-${o.num}" data-num="${o.num}"><h2>${esc(titre(o))} <small>${esc([sous(o),pl(o.photos.length,"photo"),(!F.length||fichesDe(o).length)&&o.photos.filter(p=>auPdf(p,o)).length+" au PDF"].filter(Boolean).join(" · "))}</small><button data-tout="${o.num}">Tout sélectionner</button></h2><div class="r">${o.photos.map(p=>tuile(p,o)).join("")}</div></section>`}
   if(!doubles)for(const [c,t] of Object.entries(BACS)){const on=ouverts.has(c);if(on)ordre.push(...E[c]);
     h+=`<section class="bac" id="s-${c}" data-bac="${c}"><h2>${t} <small>${pl(E[c].length,"photo")}</small><button data-ouvre="${c}">${on?"Masquer":"Afficher"}</button></h2>${on?`<div class="r">${E[c].map(p=>tuile(p)).join("")}</div>`:""}</section>`}
   $("#liste").innerHTML=h;
   if(rep){const s=document.getElementById(rep.id);if(s)scrollBy(0,s.getBoundingClientRect().top-y)}
   $("#annuler").disabled=!E.annulable;
-  const ap=$("#appliquer");ap.classList.toggle("go",E.a_appliquer);ap.textContent=E.a_appliquer?"Appliquer dans Immich":"Immich à jour";
+  if(!suivi){const at=attente(),b=$("#maj");b.classList.toggle("go",at);b.textContent=at?"Mettre à jour":"À jour"}
   rendreMenu();majSel()}
 function ligne(o,attr){return `<button class="nl" ${attr}="${o.num}"><img src="${mini(o.principale)}" loading="lazy" alt=""><span class="tx"><b>${esc(titre(o))}</b><small>${esc(sous(o))}</small></span><span class="nb">${o.photos.length}</span></button>`}
 function rendreMenu(){const q=$("#q").value,neuf=(E.a_trier||[]).length,nav=$("nav"),y=nav.scrollTop;
@@ -138,6 +148,8 @@ function suivre(){const s=$$("#liste section").find(s=>s.getBoundingClientRect()
   $$("#menu .nl[data-num]").forEach(b=>b.classList.toggle("ici",!!s&&b.dataset.num===s.dataset.num))}
 let trame;addEventListener("scroll",()=>{cancelAnimationFrame(trame);trame=requestAnimationFrame(suivre)},{passive:true});
 
+const sansFiche=()=>F.length?E.objets.filter(o=>!fichesDe(o).length):[];
+const attente=()=>E.immich_en_attente||E.airtable_en_attente||sansFiche().length>0;
 const touches=()=>E.objets.filter(o=>o.photos.some(p=>sel.has(p)));
 function majSel(){$$("#liste .t").forEach(t=>t.classList.toggle("sel",sel.has(t.dataset.id)));
   const b=$("#barre"),t=touches();b.hidden=!sel.size&&!doubles;if(b.hidden)return;
@@ -148,10 +160,12 @@ function majSel(){$$("#liste .t").forEach(t=>t.classList.toggle("sel",sel.has(t.
     `<button data-a="nouvel_objet">Nouvel objet</button><button data-a="choisir">Déplacer vers…</button>`+
     (une?`<button data-a="principale">★ Principale</button>`:"")+
     (t.length>1?`<button data-a="fusionner">Fusionner ${t.length} objets</button>`:"")+
+    (t.length?`<button data-a="hors">${horsPdf()?"Remettre au PDF":"Retirer du PDF"}</button>`:"")+
     `<button data-a="ensemble">Vue d'ensemble</button><button data-a="ecart">✕ Écarter</button>`)+
     `<button class="nu" data-a="aucun">${doubles?"Quitter les doublons":"Désélectionner"}</button>`}
 
-const FAIT={nouvel_objet:"Nouvel objet créé",deplacer:"Déplacé",fusionner:"Objets fusionnés",principale:"Principale enregistrée",ensemble:"Placé dans les vues d'ensemble",ecart:"Écarté",annuler:"Dernière action annulée"};
+const horsPdf=()=>[...sel].every(p=>{const o=objetDe(p);return !o||!auPdf(p,o)||o.principale===p});
+const FAIT={nouvel_objet:"Nouvel objet créé",deplacer:"Déplacé",fusionner:"Objets fusionnés",principale:"Principale enregistrée",ensemble:"Placé dans les vues d'ensemble",ecart:"Écarté",catalogue:"Catalogue modifié",annuler:"Dernière action annulée"};
 let file=Promise.resolve();
 // les actions passent une par une, dans l'ordre des clics
 function agir(type,photos,plus={}){return file=file.then(async()=>{
@@ -164,6 +178,7 @@ function commande(a){const photos=ordre.filter(p=>sel.has(p));
   if(a==="aucun"){sel.clear();const d=doubles;doubles=null;d?rendre():majSel();return}
   if(!photos.length)return dire("Sélectionne d'abord des photos");
   if(a==="choisir")return choisir();
+  if(a==="hors"){const v=horsPdf();return agir("catalogue",photos.filter(p=>objetDe(p)),{valeur:v,message:v?"Remis au catalogue":"Retiré du catalogue (les principales sortent toujours)"})}
   if(a==="fusionner"){const t=touches();if(t.length<2)return dire("Sélectionne des photos d'au moins deux objets");
     const f=t.flatMap(fichesDe);if(f.length>1&&!confirm(`Ces objets ont ${f.length} fiches Airtable (réf. ${f.map(x=>x.ref).join(", ")}). Les fusionner quand même ?\nLes fiches ne sont pas modifiées.`))return}
   if(a==="principale"&&(!touches().length||touches().some(o=>o.photos.filter(p=>sel.has(p)).length>1)))return dire("Sélectionne une seule photo par objet");
@@ -187,7 +202,9 @@ $("#liste").onclick=ev=>{const c=ev.target.closest("button"),t=ev.target.closest
   if(c&&c.dataset.tout){const o=E.objets.find(o=>o.num===+c.dataset.tout),tous=o.photos.every(p=>sel.has(p));o.photos.forEach(p=>tous?sel.delete(p):sel.add(p));return majSel()}
   if(c&&c.dataset.ouvre){const k=c.dataset.ouvre;ouverts.has(k)?(ouverts.delete(k),E[k].forEach(p=>sel.delete(p))):ouverts.add(k);return rendre()}
   if(!t)return;const id=t.dataset.id;
-  if(c){if(c.classList.contains("st"))c.classList.contains("on")||agir("principale",[id]);else if(c.classList.contains("ec"))agir("ecart",[id]);else ouvrir(id);return}
+  if(c){if(c.classList.contains("pdf")){const o=objetDe(id),au=auPdf(id,o);if(o.principale===id)return dire("La principale sort toujours : choisis d'abord une autre ★");
+      return agir("catalogue",[id],{valeur:!au,message:au?"Retirée du catalogue":"Remise au catalogue"})}
+    if(c.classList.contains("st"))c.classList.contains("on")||agir("principale",[id]);else if(c.classList.contains("ec"))agir("ecart",[id]);else ouvrir(id);return}
   if(ev.shiftKey&&ordre.includes(dernier)){const a=ordre.indexOf(dernier),b=ordre.indexOf(id);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)sel.add(ordre[i])}
   else sel.has(id)?sel.delete(id):sel.add(id);
   dernier=id;majSel()};
@@ -236,11 +253,28 @@ $("#fz-star").onclick=async()=>{const id=cour;if(await sauver()&&await agir("pri
 $("#fz-ecart").onclick=async()=>{const id=cour,i=ordre.indexOf(id),v=ordre[i+1]||ordre[i-1];if(await sauver()&&await agir("ecart",[id]))ordre.includes(v)?ouvrir(v):($("#zoom").hidden=true,cour=null)};
 $("#zoom").onclick=ev=>{if(ev.target.id==="zoom")fermer()};
 
-$("#appliquer").onclick=async()=>{const k=E.objets.filter(o=>o.photos.length>1).length;
-  if(!confirm(`Ajouter les photos rangées à l'album et mettre à jour les piles dans Immich (${k} objets de 2 photos ou plus, principale en tête) ?\nRien n'est supprimé ni publié.`))return;
-  const b=$("#appliquer");b.disabled=true;dire("Application en cours…");
-  try{const r=await api("appliquer",{});await charger();r.erreurs.length?dire(`${pl(r.piles,"pile")} mises à jour, ${pl(r.erreurs.length,"erreur")} : ${r.erreurs[0]}`,{erreur:true}):dire(r.piles?`Immich à jour : ${pl(r.piles,"pile")} modifiée${r.piles>1?"s":""}`:"Immich à jour")}
-  catch(e){dire("Échec : "+e.message,{erreur:true})}finally{b.disabled=false}};
+// mise à jour d'Immich et d'Airtable
+$("#maj").onclick=()=>{if(suivi)return;$("#dcat").close();const n=sansFiche();$("#l-fic").hidden=!n.length;$("#l-fic span").textContent=`Créer ${pl(n.length,"fiche")} : ${n.map(titre).join(", ")} (quelques minutes, sur le forfait Claude)`;$("#dmaj").showModal()};
+$("#maj-x").onclick=()=>$("#dmaj").close();
+$("#maj-ok").onclick=async()=>{$("#dmaj").close();try{await api("maj",{fiches:sansFiche().length>0&&$("#c-fic").checked});suivre_maj()}catch(e){dire("Non lancé : "+e.message,{erreur:true})}};
+async function suivre_maj(){suivi=true;const b=$("#maj");b.classList.remove("go");b.textContent="Mise à jour…";let r,rates=0;
+  for(;;){try{r=await api("suivi");rates=0;if(!r.en_cours)break;b.title=r.etape;dire(r.etape)}catch(e){if(++rates>5){r={erreurs:["l'outil de revue ne répond plus"]};break}}
+    await new Promise(f=>setTimeout(f,1500))}
+  suivi=false;b.title="";try{F=await api("fiches")}catch{}
+  await charger();(r.erreurs||[]).length?dire(`${pl(r.erreurs.length,"erreur")} : ${r.erreurs[0]}`,{erreur:true}):dire("Immich et Airtable sont à jour")}
+
+// catalogue : ce qu'il reste à faire, puis les PDF
+$("#b-cat").onclick=async()=>{try{F=await api("fiches")}catch(e){dire("Airtable indisponible : "+e.message,{erreur:true})}
+  rendre();const n=(E.a_trier||[]).length,s=sansFiche().length,p=F.filter(f=>f.statut!=="Prêt"||f.prix==null).length,perdues=F.filter(f=>!f.photo||!objetDe(f.photo)).length;
+  const et=(ok,t,b="")=>`<div class="et${ok?" ok":""}"><i>${ok?"✓":"○"}</i><span>${t}</span>${b}</div>`,bm=`<button data-maj>Mettre à jour</button>`;
+  $("#etapes").innerHTML=et(!n,n?`${pl(n,"photo")} à trier`:"Photos triées")+
+    et(!E.immich_en_attente,E.immich_en_attente?"Des changements ne sont pas encore dans l'album : le PDF serait incomplet":"Photos de la revue dans l'album",E.immich_en_attente?bm:"")+
+    et(!s&&!perdues,s?`${pl(s,"objet")} sans fiche`:perdues?`${pl(perdues,"fiche")} sans objet`:"Une fiche par objet",s&&!E.immich_en_attente?bm:"")+
+    et(F.length&&!p,p?`${pl(p,"fiche")} sans prix ou pas « Prêt » : absente${p>1?"s":""} de la version finale`:"Prix validés",`<a class="bt" target="_blank" href="https://airtable.com/appuWEU2yLJFHtYC9/pagjb2ia0nSyVn4Iu">Ouvrir Airtable</a>`);
+  $("#c-vu").checked=false;liensPdf();$("#dcat").showModal()};
+const liensPdf=()=>{const non=E.immich_en_attente||suivi;$("#a-br").classList.toggle("non",non);$("#a-fin").classList.toggle("non",non||!$("#c-vu").checked);
+  for(const [a,v] of [["#a-br",non],["#a-fin",non||!$("#c-vu").checked]]){$(a).setAttribute("aria-disabled",v);$(a).tabIndex=v?-1:0}};
+$("#c-vu").onchange=liensPdf;$("#cat-x").onclick=()=>$("#dcat").close();$("#etapes").onclick=ev=>{if(ev.target.closest("[data-maj]"))$("#maj").click()};
 document.addEventListener("keydown",ev=>{if($("dialog[open]"))return;const champ=/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName);
   if(cour){if(ev.key==="Escape")fermer();else if(!champ&&ev.key==="ArrowLeft")bouger(-1);else if(!champ&&ev.key==="ArrowRight")bouger(1);
     else if(ev.key==="Enter"&&(ev.ctrlKey||ev.metaKey)){ev.preventDefault();bouger(1)}return}
@@ -248,6 +282,6 @@ document.addEventListener("keydown",ev=>{if($("dialog[open]"))return;const champ
   if(ev.key==="Escape")return commande("aucun");
   const a={n:"nouvel_objet",f:"fusionner",d:"choisir",p:"principale",v:"ensemble",e:"ecart",u:"annuler"}[ev.key.toLowerCase()];
   if(a){ev.preventDefault();commande(a)}});
-charger().then(()=>api("fiches").then(f=>{F=f;rendre()}).catch(e=>dire("Titres Airtable indisponibles : "+e.message)))
+charger().then(()=>{api("suivi").then(r=>{if(r.en_cours)suivre_maj()}).catch(()=>{});return api("fiches").then(f=>{F=f;rendre()}).catch(e=>dire("Titres Airtable indisponibles : "+e.message))})
   .catch(e=>{$("#liste").textContent="Chargement impossible : "+e.message});
 </script></body></html>

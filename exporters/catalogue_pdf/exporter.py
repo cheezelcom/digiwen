@@ -5,7 +5,8 @@
 - --final : seulement les fiches « Prêt » avec un « Prix » rempli par Ben. Exige --photos-verifiees, à ne donner
   qu'après avoir contrôlé dans le brouillon qu'aucune photo n'est sensible.
 
-Photos : celles de l'objet dans la revue ET présentes dans l'album du lot, jamais le reste d'une pile.
+Photos : toutes celles de l'objet marquées « PDF » dans la revue ET présentes dans l'album du lot, jamais le reste d'une
+pile. Le brouillon signale les photos qui manquent dans l'album ; la version finale s'arrête s'il y en a.
 Elles sont réencodées sans métadonnées. Le SKU (qui contient le propriétaire et le lieu), les numéros de série,
 les notes et l'étiquette lue ne sortent pas : l'objet est désigné par « Réf. 007 ».
 
@@ -22,7 +23,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import Image as ImagePdf
-from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "worker"))
 from fiches_lot import JOBS, lire_etat, lire_fiches, photo_propre, photos_objet  # noqa: E402
@@ -31,7 +32,7 @@ from publier_lot import album_assets  # noqa: E402
 # Lignes « Libellé : valeur » de la description reprises dans le PDF ; les autres (numéro de série…) sont omises.
 LIBELLES = {"Dimensions": "Dimensions", "Matiere": "Matière", "Epoque": "Époque", "Modele": "Modèle",
             "Reference": "Référence", "Etat visible": "État"}
-MAX_PHOTOS = 4
+PAR_LIGNE = 5  # photos par ligne, sous le texte, au-delà des 4 premières
 LARGEUR = A4[0] - 30 * mm
 ENCRE, GRIS, ACCENT = HexColor("#14232c"), HexColor("#5b6870"), HexColor("#a8551b")
 
@@ -77,6 +78,13 @@ def image_pdf(pid, largeur, hauteur):
     return ImagePdf(tampon, l, h)
 
 
+def rangee(photos, colonnes, largeur, align="LEFT"):
+    t = Table([photos + [""] * (colonnes - len(photos))], colWidths=[largeur] * colonnes, hAlign=align)
+    t.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                           ("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    return t
+
+
 def bloc(f, ids, brouillon):
     intro, details = textes(f["description"])
     if f["prix"] is not None:
@@ -86,21 +94,21 @@ def bloc(f, ids, brouillon):
     else:
         prix = "Prix à définir"
     droite = [Paragraph(f"Réf. {f['sku'][-3:]}" + (f" · {escape(f['statut'] or '')}" if brouillon else "")
-                        + (" · <b>principale hors de l'album, remplacée</b>" if f["alerte"] else ""), REF),
+                        + (f" · <b>{escape(f['alerte'])}</b>" if f["alerte"] else ""), REF),
               Paragraph(escape(f["titre"] or "Sans titre"), TITRE), Paragraph(prix, PRIX), Paragraph(escape(intro), TEXTE)]
     droite += [Paragraph(f"<b>{k} :</b> {escape(v)}", TEXTE) for k, v in details]
     gauche = [Paragraph("Photo indisponible", REF)]
     if ids:
         gauche = [image_pdf(ids[0], 70 * mm, 48 * mm)]
-        if vignettes := [image_pdf(p, 22 * mm, 16 * mm) for p in ids[1:MAX_PHOTOS]]:
-            t = Table([vignettes + [""] * (3 - len(vignettes))], colWidths=[24 * mm] * 3, hAlign="LEFT")
-            t.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
-            gauche += [Spacer(1, 2 * mm), t]
+        if vignettes := [image_pdf(p, 22 * mm, 16 * mm) for p in ids[1:4]]:
+            gauche += [Spacer(1, 2 * mm), rangee(vignettes, 3, 24 * mm)]
     t = Table([[gauche, droite]], colWidths=[76 * mm, LARGEUR - 76 * mm])
-    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                           ("LINEBELOW", (0, 0), (-1, -1), 0.5, HexColor("#dddddd")),
-                           ("BOTTOMPADDING", (0, 0), (-1, -1), 4 * mm)]))
-    return KeepTogether([t, Spacer(1, 4 * mm)])
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    largeur = LARGEUR / PAR_LIGNE
+    suite = [image_pdf(p, largeur - 2 * mm, 26 * mm) for p in ids[4:]]
+    lignes = [rangee(suite[i:i + PAR_LIGNE], PAR_LIGNE, largeur, "CENTER") for i in range(0, len(suite), PAR_LIGNE)]
+    return KeepTogether([t, *lignes, Spacer(1, 3 * mm), HRFlowable(width=LARGEUR, thickness=0.5, color=HexColor("#dddddd")),
+                         Spacer(1, 4 * mm)])
 
 
 def generer(blocs, sortie, titre, brouillon):
@@ -147,9 +155,12 @@ def main():
     photos = {f["sku"]: photos_objet(f["notes"], etat, album) for f in fiches}
     principales = {o["principale"] for o in etat["objets"]}
     for f in fiches:
-        f["alerte"] = bool(photos[f["sku"]]) and photos[f["sku"]][0] not in principales
+        ids, manque = photos[f["sku"]], len(photos_objet(f["notes"], etat)) - len(photos[f["sku"]])
+        f["alerte"] = (f"{manque} photo(s) absente(s) de l'album" if manque else "") + (
+            ", dont la principale" if manque and ids and ids[0] not in principales else "")
     if a.final and (autres := [f["sku"] for f in fiches if f["alerte"]]):
-        sys.exit("Version finale annulée : photo principale hors de l'album pour " + ", ".join(autres))
+        sys.exit("Version finale annulée : photos de la revue absentes de l'album pour " + ", ".join(autres)
+                 + ". Clique d'abord « Mettre à jour » dans l'outil de revue.")
     if sans := [f["sku"] for f in fiches if not photos[f["sku"]]]:
         print("Sans photo dans l'album :", ", ".join(sans), file=sys.stderr)
         if a.final:

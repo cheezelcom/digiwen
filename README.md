@@ -15,7 +15,7 @@ Ben intervient à la **capture** (une pile Immich par objet, étiquette incluse)
 |---|---|
 | `worker/` | Service sur paprika : lit un lot Immich, nettoie et publie les photos, crée/met à jour les fiches Airtable |
 | `mcp/` | Serveur MCP pour piloter le pipeline depuis Claude |
-| `exporters/` | Un module par marketplace (`facebook/` en premier) |
+| `exporters/` | Un module par sortie : marketplaces (`facebook/`), catalogue PDF, page véhicule (`vehicule/`) |
 | `site/` | Générateur des pages statiques de `catalogue.digiwen.com` |
 | `docs/` | Architecture, modèle de données, décisions |
 

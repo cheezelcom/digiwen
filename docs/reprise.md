@@ -61,6 +61,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - **Étape 3** (onglet « 3 · Prix ») et **onglet « Ventes »** codés le 26/12, avec l'accord de Ben, testés avec de faux services. Règles dans `docs/architecture.md`. Champs « Conditions » et « Précisions de vente », tables « Contacts » et « Ventes » créés dans Airtable.
 - À vérifier en réel : une estimation lancée par le service, et l'écriture dans « Ventes » et « Contacts » avec le jeton du service.
 - À faire par Ben : régler la commission de chaque propriétaire (Ventes, puis Reversements ; 100 % pour ses propres objets).
+- **PDF sans les prix (27/12)**, demandé par Ben : cases « Prix » et « Conditions et précisions » dans « Catalogue » (`--sans-prix`, `--sans-conditions`).
 - Ensuite : annonces en masse, fiche individuelle. À demander à Ben : Facebook ou Leboncoin d'abord.
 
 1. Ben valide les prix (champ Prix, puis statut « Prêt »). Fait le 24/12 : les 39 fiches sont « Prêt » avec un prix validé (1 819 €). Les 7 premiers commentaires (004, 009, 016, 021, 022, 027, 034) sont reportés dans les titres et descriptions.

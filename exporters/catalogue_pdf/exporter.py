@@ -5,6 +5,7 @@
   Usage interne.
 - --final : seulement les fiches « Prêt ». Un « Prix » laissé vide par Ben devient « Prix sur demande ». Exige
   --photos-verifiees, à ne donner qu'après avoir contrôlé dans le brouillon qu'aucune photo n'est sensible.
+- --sans-prix, --sans-conditions : n'affichent pas ces informations, en brouillon comme en version finale.
 
 Photos : toutes celles de l'objet marquées « PDF » dans la revue ET présentes dans l'album du lot, jamais le reste d'une
 pile. Le brouillon signale les photos qui manquent dans l'album ; la version finale s'arrête s'il y en a.
@@ -13,7 +14,7 @@ les notes et l'étiquette lue ne sortent pas : l'objet est désigné par « Réf
 
 Lecture seule côté Airtable et Immich. Dépendances : Pillow, reportlab.
 
-Usage : python3 exporters/catalogue_pdf/exporter.py --job SAM-STMARTIN-01 [--final --photos-verifiees]
+Usage : python3 exporters/catalogue_pdf/exporter.py --job SAM-STMARTIN-01 [--final --photos-verifiees] [--sans-prix] [--sans-conditions]
 """
 import argparse, io, re, sys, time
 from pathlib import Path
@@ -90,7 +91,7 @@ def euros(v):
     return (f"{v:,.0f}" if v == int(v) else f"{v:,.2f}").replace(",", "\u00a0").replace(".", ",") + "\u00a0€"
 
 
-def bloc(f, ids, brouillon):
+def bloc(f, ids, brouillon, avec_prix=True, avec_conditions=True):
     intro, details = textes(f["description"])
     if f["prix"] is not None:
         prix = euros(f["prix"]) + (" (négociable)" if "Prix négociable" in f["conditions"] else "")
@@ -102,11 +103,12 @@ def bloc(f, ids, brouillon):
         prix = "Prix sur demande"
     droite = [Paragraph(f"Réf. {f['sku'][-3:]}" + (f" · {escape(f['statut'] or '')}" if brouillon else "")
                         + (f" · <b>{escape(f['alerte'])}</b>" if f["alerte"] else ""), REF),
-              Paragraph(escape(f["titre"] or "Sans titre"), TITRE), Paragraph(prix, PRIX), Paragraph(escape(intro), TEXTE)]
+              Paragraph(escape(f["titre"] or "Sans titre"), TITRE), *([Paragraph(prix, PRIX)] if avec_prix else []),
+              Paragraph(escape(intro), TEXTE)]
     droite += [Paragraph(f"<b>{k} :</b> {escape(v)}", TEXTE) for k, v in details]
     vente = " · ".join(c for c in f["conditions"] if c != "Prix négociable")
     vente = "\n".join(x for x in (vente, f["precisions"]) if x)
-    if vente:
+    if vente and avec_conditions:
         droite.append(Paragraph("<b>Conditions :</b> " + escape(vente).replace("\n", "<br/>"), TEXTE))
     gauche = [Paragraph("Photo indisponible", REF)]
     if ids:
@@ -151,6 +153,8 @@ def main():
     ap.add_argument("--titre", default="Catalogue", help="titre visible : ne pas y mettre le nom du propriétaire")
     ap.add_argument("--final", action="store_true", help="version à diffuser : fiches « Prêt »")
     ap.add_argument("--photos-verifiees", action="store_true", help="les photos du brouillon ont été contrôlées")
+    ap.add_argument("--sans-prix", action="store_true", help="aucun prix, ni « Prix sur demande » ni « négociable »")
+    ap.add_argument("--sans-conditions", action="store_true", help="ni conditions ni précisions de vente")
     a = ap.parse_args()
     if a.final and not a.photos_verifiees:
         sys.exit("--final exige --photos-verifiees : contrôler d'abord les photos dans le brouillon.")
@@ -179,8 +183,9 @@ def main():
 
     exports = JOBS / a.job / "exports"
     exports.mkdir(exist_ok=True)
-    sortie = exports / f"catalogue_{'final' if a.final else 'brouillon'}_{time.strftime('%Y%m%d')}.pdf"
-    generer([bloc(f, photos[f["sku"]], not a.final) for f in fiches], sortie, a.titre, not a.final)
+    options = ("_sans-prix" if a.sans_prix else "") + ("_sans-conditions" if a.sans_conditions else "")
+    sortie = exports / f"catalogue_{'final' if a.final else 'brouillon'}{options}_{time.strftime('%Y%m%d')}.pdf"
+    generer([bloc(f, photos[f["sku"]], not a.final, not a.sans_prix, not a.sans_conditions) for f in fiches], sortie, a.titre, not a.final)
     print(f"{len(fiches)} objet(s) · {sortie}")
 
 

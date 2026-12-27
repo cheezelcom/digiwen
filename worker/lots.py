@@ -32,7 +32,7 @@ def proprietaires():
 
 def sources():
     """Albums et dossiers Immich qui peuvent faire un lot, les plus récents d'abord."""
-    pris = {json.loads(f.read_text()).get("album") for f in JOBS.glob("*/propositions.json")}
+    pris = {json.loads(f.read_text()).get("album") for nom in ("propositions", "lot", "vehicule") for f in JOBS.glob(f"*/{nom}.json")}
     albums = [{"id": a["id"], "nom": a["albumName"], "n": a["assetCount"], "date": (a.get("startDate") or "")[:10],
                "photo": a.get("albumThumbnailAssetId")} for a in api("/albums") if a["assetCount"] and a["id"] not in pris]
     try:
@@ -42,8 +42,10 @@ def sources():
     return {"albums": sorted(albums, key=lambda a: a["date"], reverse=True), "dossiers": dossiers, "proprietaires": proprietaires()}
 
 
-def creer(job, source, proprietaire):
-    """Enregistre le lot dans Immich et Airtable. source : {album} ou {dossier} ; proprietaire : {id} ou {nom, code}."""
+def creer(job, source, proprietaire, plus=None):
+    """Enregistre le lot dans Immich et Airtable. source : {album} ou {dossier} ; proprietaire : {id} ou {nom, code}.
+
+    `plus` complète lot.json : {type: "vehicule", titre} pour un véhicule."""
     if not NOM_LOT.fullmatch(job) or len(job) > 60:
         raise ValueError("Le nom du lot doit ressembler à SAM-STMARTIN-01 : majuscules, chiffres et tirets, avec un numéro à la fin.")
     if (JOBS / job).exists():
@@ -68,7 +70,7 @@ def creer(job, source, proprietaire):
     lot = ajouter(T_LOTS, {LOT["nom"]: job, LOT["proprietaire"]: [pid], LOT["source"]: f"album:{album}", LOT["statut"]: "À trier",
                            LOT["date"]: regrouper.quand(premiere[0]).strftime("%Y-%m-%d")})
     (JOBS / job).mkdir(parents=True)
-    ecrire_json(JOBS / job / "lot.json", {"album": album, "lot": lot, "proprietaire": pid})
+    ecrire_json(JOBS / job / "lot.json", {"album": album, "lot": lot, "proprietaire": pid} | (plus or {}))
 
 
 def etat_initial(job):

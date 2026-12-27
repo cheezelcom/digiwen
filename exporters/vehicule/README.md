@@ -3,6 +3,9 @@
 Page statique d'un véhicule : visite 360° (Pannellum), photos, plaque constructeur. Album Immich en lecture seule ; ne
 publie rien. Exemple complet : `exemples/peugeot-j7.json`.
 
+D'habitude, tout se fait dans l'outil de revue (« Nouveau », puis « Véhicule ») : zones à flouter, textes, brouillon et
+version finale. Les textes viennent alors de la fiche Airtable et remplacent ceux de `vehicule.json`. À la main :
+
 ```bash
 # numpy et Pillow sont nécessaires ; environnement existant sur paprika :
 PY=/srv/data/digiwen/capture/digiwen/fiches/.venv/bin/python
@@ -26,7 +29,7 @@ Pour un essai sans toucher aux vrais jobs : `DIGIWEN_JOBS=$(mktemp -d)`.
 | Champ | Contenu |
 |---|---|
 | `titre`, `album` | titre visible (sans nom de propriétaire) ; identifiant de l'album Immich |
-| `annee`, `kilometrage`, `etat_marche`, `prix` | facultatifs, texte libre ; vides, ils n'apparaissent pas. `prix` : seulement un prix validé par Ben |
+| `marque`, `modele`, `annee`, `kilometrage`, `energie`, `boite`, `etat_marche`, `controle_technique`, `carte_grise`, `dimensions`, `conditions`, `precisions`, `description`, `prix` | facultatifs, texte libre ; vides, ils n'apparaissent pas. `prix` : seulement un prix validé par Ben |
 | `photo_plaque` | photo de la plaque constructeur, jamais publiée ; `null` s'il n'y en a pas |
 | `plaque` | lignes recopiées de la plaque, **sans numéro de série, d'ordre ni de châssis** |
 | `vues` | photos 360° dans l'ordre : nom du fichier, ou `{"photo": …, "titre": "Cabine"}` (« Vue 1 » par défaut) |

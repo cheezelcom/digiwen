@@ -28,11 +28,13 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
 ## Modèle « véhicule » (27/12)
 
-- `exporters/vehicule/generer.py`, mode d'emploi dans son README. Branche `claude/modele-vehicule`, non fusionnée.
+- `exporters/vehicule/generer.py`, mode d'emploi dans son README.
+- **Dans l'outil (27/12)**, demandé par Ben : accueil > « Nouveau » > « Véhicule », puis page du véhicule (photos, 360°, zones à flouter, fiche, prix, brouillon, version finale). Testé avec de faux services seulement.
 - Testé en régénérant le J7 depuis Immich dans un dossier temporaire : les 434 images sont identiques à celles de la page en ligne (`fiches/peugeot-j7/web2/`). Page essayée dans Chromium.
-- La page J7 en ligne vient toujours de l'ancien script `fiches/page_j7.py`. Aucun job véhicule n'est créé : copier `exemples/peugeot-j7.json` dans `jobs/<JOB>/vehicule.json` pour reprendre le J7.
+- La page J7 en ligne vient toujours de l'ancien script `fiches/page_j7.py`. Aucun job véhicule n'est créé : en choisissant l'album du J7 dans « Nouveau », l'outil reprend `exemples/peugeot-j7.json` (ordre, floutages, plaque).
 - La clé Immich n'a pas le droit `face.read` et l'OCR n'a rien rendu pour cet album, même sur les immatriculations : le repérage automatique n'aide pas, tout repose sur le contrôle à l'œil.
-- À voir avec Ben : année, kilométrage, état de marche et prix du J7 ; poids de la plaque « à vérifier » ; écran dans l'outil de revue pour tracer les zones à flouter.
+- À voir avec Ben : année, kilométrage, état de marche et prix du J7 ; poids de la plaque « à vérifier ».
+- Pas encore fait : estimation du prix et proposition de texte par Claude pour un véhicule.
 
 ## Repères techniques
 

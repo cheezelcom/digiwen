@@ -25,13 +25,16 @@ ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI.parents[1] / "worker"))
 from analyser_lot import sensible, textes_sensibles  # noqa: E402
 from fiches_lot import JOBS  # noqa: E402
-from publier_lot import api  # noqa: E402
+from publier_lot import album_assets, api  # noqa: E402
 
 TUILE, REPLI = 512, 1024  # côté des tuiles 360° et des faces de secours, en pixels
 PHOTO_PX, VIGNETTE_PX = 2560, 400
 MARGE = 0.3  # agrandissement de chaque zone floutée, de chaque côté
 SIGNATURE = '<meta name="generator" content="Digiwen véhicule">'
-FACULTATIFS = {"annee": "Année", "kilometrage": "Kilométrage", "etat_marche": "État de marche", "prix": "Prix"}
+FACULTATIFS = {"marque": "Marque", "modele": "Modèle", "annee": "Année", "kilometrage": "Kilométrage", "energie": "Énergie",
+               "boite": "Boîte de vitesses", "etat_marche": "État de marche", "controle_technique": "Contrôle technique",
+               "carte_grise": "Carte grise", "dimensions": "Dimensions", "conditions": "Conditions", "precisions": "Précisions"}
+ACCROCHE = ("prix", "description")  # sous le titre, facultatifs aussi
 OBLIGATOIRES = {"titre", "album", "photo_plaque", "plaque", "vues", "photos", "exclues", "floutages"}
 IMAGES = ("vues", "photos", "photo_plaque", "exclues", "floutages")  # ce que le contrôle humain a couvert
 # En plus des motifs d'analyser_lot : ancien format d'immatriculation, numéro de châssis, libellés de numéro de série.
@@ -45,13 +48,7 @@ INTERDITS = {
 
 def lire_album(album):
     """Photos de l'album, dans l'ordre de prise de vue."""
-    items, page = [], 1
-    while page:
-        res = api("/search/metadata", {"albumIds": [album], "size": 250, "page": page, "withStacked": True,
-                                       "withExif": True, "order": "asc"})["assets"]
-        items += res["items"]
-        page = int(res["nextPage"]) if res.get("nextPage") else None
-    return [a for a in items if a["type"] == "IMAGE"]
+    return [a for a in album_assets(album, exif=True) if a["type"] == "IMAGE"]
 
 
 def est_360(photo):
@@ -65,7 +62,7 @@ def nom_vue(vue):
 def verifier_description(d):
     """Arrête tout si la description est incomplète, incohérente ou contient un texte à ne pas publier."""
     erreurs = [f"champ manquant : {c}" for c in sorted(OBLIGATOIRES - d.keys())]
-    erreurs += [f"champ inconnu : {c}" for c in sorted(d.keys() - OBLIGATOIRES - FACULTATIFS.keys())]
+    erreurs += [f"champ inconnu : {c}" for c in sorted(d.keys() - OBLIGATOIRES - FACULTATIFS.keys() - set(ACCROCHE))]
     if erreurs:
         sys.exit("vehicule.json : " + " ; ".join(erreurs))
     publiees = [nom_vue(v) for v in d["vues"]] + d["photos"]
@@ -80,7 +77,7 @@ def verifier_description(d):
         for z in zones:
             if len(z) != 4 or not (0 <= z[0] < z[2] <= 1 and 0 <= z[1] < z[3] <= 1):
                 erreurs.append(f"zone invalide pour {n} : {z} (attendu : gauche, haut, droite, bas, entre 0 et 1)")
-    textes = [("titre", d["titre"])] + [(c, str(d.get(c) or "")) for c in FACULTATIFS]
+    textes = [("titre", d["titre"])] + [(c, str(d.get(c) or "")) for c in (*FACULTATIFS, *ACCROCHE)]
     textes += [(f"titre de la vue {k}", v.get("titre", "")) for k, v in enumerate(d["vues"], 1) if isinstance(v, dict)]
     textes += [(f"ligne {k} de la plaque", f"{nom} : {v}") for k, (nom, v) in enumerate(d["plaque"].items(), 1)]
     for champ, t in textes:
@@ -184,7 +181,10 @@ def ecrire_page(dossier, d, scenes, brouillon):
         css, js = '<link rel="stylesheet" href="pannellum.css">', '<script src="pannellum.js"></script>'
     photos = "".join(f'<a href="p{k:02d}.jpg"><img src="m{k:02d}.jpg" alt="Photo {k}" loading="lazy"></a>'
                      for k in range(1, len(d["photos"]) + 1))
+    accroche = f'<p class="prix">{html.escape(d["prix"])}</p>' if d.get("prix") else ""
+    accroche += f'<p class="texte">{html.escape(d["description"])}</p>' if d.get("description") else ""
     valeurs = {
+        "accroche": accroche,
         "titre_page": titre + (" – visite 360°" if scenes else ""), "titre": titre, "css_visite": css, "js_visite": js,
         "bandeau": '<p class="b">BROUILLON – usage interne, floutages à contrôler</p>' if brouillon else "",
         "visite": visite, "plaque": tableau("Plaque constructeur", list(d["plaque"].items())),

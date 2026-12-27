@@ -92,3 +92,6 @@ Onglet « Ventes » (`/ventes`), pour tous les lots. Le prix et les conditions d
 - **Masqué** : immatriculations, visages et numéros de série, par des zones saisies à la main. La photo de la plaque n'est jamais publiée ; ses informations utiles sont recopiées en texte.
 - **Brouillon puis final** : le brouillon va dans `jobs/<JOB>/brouillon/`. `public/` ne reçoit que les images mêmes du brouillon, après confirmation du contrôle à l'œil ; tout changement d'image impose un nouveau brouillon.
 - Le générateur n'écrit ni dans Immich ni dans Airtable et ne publie rien.
+- **Annonce à part entière** : dans l'outil, un véhicule est à côté des lots, avec sa page `/vehicule/<JOB>/` (`worker/vehicules.py`). C'est un job (`lot.json` avec `type: vehicule`), un lot Airtable et une seule fiche `<JOB>-001`, catégorie « Véhicule » : prix, statut et ventes marchent comme pour un objet.
+- **Qui fait foi** : la fiche Airtable pour les textes, les caractéristiques et le prix, recopiés dans `vehicule.json` à chaque génération ; `vehicule.json` pour les photos, leur ordre, les floutages et la plaque.
+- La version finale demande une fiche « Prêt » et la case de contrôle des floutages. Seul le champ « Prix » de Ben sort, jamais l'estimation.

@@ -22,6 +22,7 @@ Déploiement (provisoire) : l'archive `build/catalogue_*.zip` est envoyée sur `
 | `description.py`, `identifier.py` | étape 2 : proposition de description (Claude), puis fiche Airtable après validation |
 | `prix.py` | étape 3 : prix, conditions, statut « Prêt », écrits dans la fiche |
 | `estimer_prix.py` | estimation d'un prix (Claude), depuis l'écran ou en ligne de commande |
+| `vehicules.py`, `vehicule.html` | véhicule comme annonce à part entière ; la page est produite par `exporters/vehicule/` |
 | `ventes.py`, `ventes.html` | contacts, offres, réservations, ventes, reversements |
 
 ## apercus_airtable.py — photos dans Airtable

@@ -14,6 +14,7 @@ from fiches_lot import AIRTABLE, BASE, CHAMPS, JOBS, TABLE, cle_airtable
 from lots import PROPRIETAIRE, T_PROPRIETAIRES
 from prix import A_COMPLETER, PRET, montant
 from synchro import PROPRIETAIRE as PROPRIETAIRE_ARTICLE
+from vehicules import id_couverture
 
 T_CONTACTS, T_VENTES = "tblsXyr8SlQWTtPgo", "tblfNTAGFtV1u8Sd9"
 CONTACT = {"nom": "fldU1Ocp9WxK4fhEi", "tel": "fldyY5CR2tp4A68bL", "email": "fldXsNJDA7uD719th", "notes": "fldbr9lUl9yWx9syi"}
@@ -54,6 +55,8 @@ def principales(lots):
             etat = json.loads(f.read_text())
             if etat.get("refs"):
                 res |= {f"{lot}-{o['ref']:03d}": o["principale"] for o in etat["objets"] if o.get("ref")}
+        elif pid := id_couverture(lot):  # véhicule
+            res[f"{lot}-001"] = pid
     return res
 
 

@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="generator" content="Digiwen véhicule"><title>@@titre_page@@</title>@@css_visite@@
+<style>body{margin:0;background:#111;color:#eee;font:16px system-ui}h1,p{margin:12px}h2{margin:16px 12px 8px}.b{margin:0;padding:8px 12px;background:#c33;font-weight:600}#v{width:100%;height:72vh;height:72dvh}nav{display:flex;gap:8px;padding:8px}button{flex:1;padding:12px;border:0;border-radius:8px;background:#333;color:#eee;font:inherit}button[aria-pressed=true]{background:#c33}table{margin:0 12px;border-collapse:collapse}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #333}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px;padding:8px}.g img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;background:#000;color:#eee}dialog img{width:100%;height:100%;object-fit:contain}dialog button{position:absolute;width:48px;height:48px;padding:0;background:#0009;font-size:22px}#fermer{top:8px;right:8px}#avant{left:8px;top:50%}#apres{right:8px;top:50%}#rang{position:absolute;bottom:10px;width:100%;text-align:center}</style>
+@@bandeau@@<h1>@@titre@@</h1>@@visite@@@@informations@@@@plaque@@@@photos@@
+<dialog id="d"><img id="grande" alt=""><button id="fermer" aria-label="Fermer">✕</button><button id="avant" aria-label="Précédente">‹</button><button id="apres" aria-label="Suivante">›</button><div id="rang"></div></dialog>
+@@js_visite@@<script>
+const $=id=>document.getElementById(id),scenes=@@scenes@@,premiere=Object.keys(scenes)[0];
+if(premiere){
+const v=pannellum.viewer("v",{default:{firstScene:premiere,autoLoad:true,sceneFadeDuration:600,hfov:100,minHfov:30},scenes});
+const bs=[...document.querySelectorAll("nav button")],marquer=id=>bs.forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===id));
+bs.forEach(b=>b.onclick=()=>{v.loadScene(b.dataset.s);marquer(b.dataset.s)});marquer(premiere);
+}
+const L=[...document.querySelectorAll(".g a")],d=$("d"),grande=$("grande");let i=0,x0=null;
+const voir=k=>{i=(k+L.length)%L.length;grande.src=L[i].getAttribute("href");$("rang").textContent=(i+1)+" / "+L.length};
+L.forEach((a,k)=>a.onclick=e=>{e.preventDefault();voir(k);d.showModal()});$("fermer").onclick=()=>d.close();$("avant").onclick=()=>voir(i-1);$("apres").onclick=()=>voir(i+1);
+d.onkeydown=e=>{if(e.key==="ArrowLeft")voir(i-1);if(e.key==="ArrowRight")voir(i+1)};
+grande.ontouchstart=e=>x0=e.touches.length===1?e.touches[0].clientX:null;grande.ontouchend=e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)voir(i+(dx<0?1:-1));x0=null};
+</script></html>

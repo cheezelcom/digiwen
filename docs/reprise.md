@@ -1,4 +1,4 @@
-# Reprise — état au 26/12/2026
+# Reprise — état au 27/12/2026
 
 Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
@@ -25,6 +25,14 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - Seules les photos de l'album sortent. Le SKU contient le propriétaire et le lieu : les sorties affichent « Réf. 007 ».
 - Testé avec les 39 fiches réelles et un **faux Immich** ; reste à lancer sur paprika avec les vraies photos.
 - Export Facebook (flux Meta) non commencé : il exige des URL publiques de page et d'image, donc la remise en ligne de catalogue.digiwen.com. Le SKU ne doit pas y servir d'`id` tel quel.
+
+## Modèle « véhicule » (27/12)
+
+- `exporters/vehicule/generer.py`, mode d'emploi dans son README. Branche `claude/modele-vehicule`, non fusionnée.
+- Testé en régénérant le J7 depuis Immich dans un dossier temporaire : les 434 images sont identiques à celles de la page en ligne (`fiches/peugeot-j7/web2/`). Page essayée dans Chromium.
+- La page J7 en ligne vient toujours de l'ancien script `fiches/page_j7.py`. Aucun job véhicule n'est créé : copier `exemples/peugeot-j7.json` dans `jobs/<JOB>/vehicule.json` pour reprendre le J7.
+- La clé Immich n'a pas le droit `face.read` et l'OCR n'a rien rendu pour cet album, même sur les immatriculations : le repérage automatique n'aide pas, tout repose sur le contrôle à l'œil.
+- À voir avec Ben : année, kilométrage, état de marche et prix du J7 ; poids de la plaque « à vérifier » ; écran dans l'outil de revue pour tracer les zones à flouter.
 
 ## Repères techniques
 

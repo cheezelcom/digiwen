@@ -34,10 +34,11 @@ def api(path, body=None, raw=False, methode=None):
     return corps if raw else (json.loads(corps) if corps else None)
 
 
-def album_assets(album_id):
+def album_assets(album_id, exif=False):
     items, page = [], 1
     while page:
-        res = api("/search/metadata", {"albumIds": [album_id], "size": 250, "page": page, "withStacked": True, "order": "asc"})
+        res = api("/search/metadata", {"albumIds": [album_id], "size": 250, "page": page, "withStacked": True,
+                                       "withExif": exif, "order": "asc"})
         items += res["assets"]["items"]
         page = res["assets"].get("nextPage")
         page = int(page) if page else None

@@ -34,10 +34,13 @@ def noter(job, ref, entree):
     ecrire_json(JOBS / job / "revue" / "descriptions.json", tout | ({str(ref): entree} if entree else {}))
 
 
-def decouper(description):
+def decouper(description, libelles=LIBELLES):
     """Texte, caractéristiques connues et lignes à conserver."""
+    cles = {v: k for k, v in libelles.items()}
     texte, _, suite = (description or "").partition("\n\n")
-    champs, reste, cles = {"texte": texte}, [], {v: k for k, v in LIBELLES.items()}
+    if texte.partition(" : ")[0].strip() in cles:  # pas de texte : les caractéristiques commencent tout de suite
+        texte, suite = "", description
+    champs, reste = {"texte": texte}, []
     for ligne in suite.splitlines():
         libelle, sep, valeur = ligne.partition(" : ")
         if sep and libelle.strip() in cles:
@@ -47,9 +50,9 @@ def decouper(description):
     return champs, reste
 
 
-def assembler(champs, reste=()):
+def assembler(champs, reste=(), libelles=LIBELLES):
     texte = re.sub(r"\n\s*\n+", "\n", champs.get("texte") or "").strip()  # la première ligne vide sépare les caractéristiques
-    lignes = [f"{nom} : {' '.join(champs[k].split())}" for k, nom in LIBELLES.items() if (champs.get(k) or "").strip()]
+    lignes = [f"{nom} : {' '.join(champs[k].split())}" for k, nom in libelles.items() if (champs.get(k) or "").strip()]
     return "\n\n".join(x for x in (texte, "\n".join([*lignes, *reste]).strip()) if x)
 
 
@@ -95,12 +98,12 @@ def notes(entree, objet, anciennes):
     return "\n".join(lignes)
 
 
-def ecrire_fiche(f, champs):
+def ecrire_fiche(f, champs, directs=DIRECTS, libelles=LIBELLES):
     """Écrit dans Airtable les seuls champs donnés, sans toucher au reste de la description."""
-    envoi = {CHAMPS[k]: champs[k] or None for k in DIRECTS if k in champs}
-    if set(champs) - set(DIRECTS):
-        actuels, reste = decouper(f["description"])
-        envoi[CHAMPS["description"]] = assembler(actuels | champs, reste)
+    envoi = {CHAMPS[k]: champs[k] or None for k in directs if k in champs}
+    if set(champs) - set(directs):
+        actuels, reste = decouper(f["description"], libelles)
+        envoi[CHAMPS["description"]] = assembler(actuels | champs, reste, libelles)
     return envoi
 
 

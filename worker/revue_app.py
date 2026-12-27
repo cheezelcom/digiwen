@@ -14,6 +14,8 @@ conditions (étape 3) ; revoir et valider chaque fois.
   finale du catalogue (prix.py). Une estimation, au clic, ne remplit que « Prix estimé » (estimer_prix.py)
 - l'état est écrit à chaque action dans jobs/<job>/revue/etat.json, avec l'historique pour « Annuler »
 - une photo sensible ne sort pas sans accord explicite ; une principale sensible bloque la validation
+- un véhicule est une annonce à part entière, à côté des lots : photos, vues 360°, zones à flouter, fiche, prix et page
+  (vehicules.py, exporters/vehicule)
 - « Ventes » suit offres, réservations, ventes et sommes dues aux propriétaires, pour tous les lots (ventes.py)
 - « Catalogue » : reste à faire, brouillon et version finale (exporters/catalogue_pdf). Rien n'est publié.
 
@@ -34,6 +36,7 @@ import identifier
 import lots
 import prix
 import synchro
+import vehicules
 import ventes
 from fiches_lot import JOBS
 from publier_lot import api as immich
@@ -462,6 +465,8 @@ def modifier_description(job, a):
 
 def resume(job):
     """Ligne d'un lot sur l'accueil."""
+    if vehicules.est_vehicule(job):
+        return {"job": job, "travail": TRAVAUX.get(job)} | vehicules.resume(job)
     r = {"job": job, "travail": TRAVAUX.get(job), "pret": (dossier(job) / "revue" / "etat.json").exists()}
     if r["pret"]:
         objets = lire_etat(job)["objets"]
@@ -514,11 +519,11 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def envoyer(self, code, corps, type_="application/json"):
+    def envoyer(self, code, corps, type_="application/json", garder=True):
         b = corps if isinstance(corps, bytes) else (json.dumps(corps, ensure_ascii=False) if type_ == "application/json" else corps).encode()
         self.send_response(code)
         self.send_header("Content-Type", type_ + ("; charset=utf-8" if not type_.startswith(("image", "application/pdf")) else ""))
-        self.send_header("Cache-Control", "max-age=86400" if type_.startswith("image") else "no-store")
+        self.send_header("Cache-Control", "max-age=86400" if type_.startswith("image") and garder else "no-store")
         self.end_headers()
         self.wfile.write(b)
 
@@ -527,7 +532,7 @@ class H(BaseHTTPRequestHandler):
             if self.path in ("/", ""):
                 return self.envoyer(200, page("accueil.html"), "text/html")
             if self.path == "/api/lots":
-                noms = sorted((p.name for p in JOBS.iterdir() if any((p / f).exists() for f in ("propositions.json", "lot.json"))),
+                noms = sorted((p.name for p in JOBS.iterdir() if any((p / f).exists() for f in ("propositions.json", "lot.json", "vehicule.json"))),
                               reverse=True)
                 return self.envoyer(200, [resume(j) for j in noms])
             if self.path.split("?")[0] == "/ventes":
@@ -540,8 +545,26 @@ class H(BaseHTTPRequestHandler):
             if m:
                 return self.envoyer(200, immich(f"/assets/{m.group(1)}/thumbnail?size=thumbnail", raw=True), "image/webp")
             m = re.fullmatch(r"/job/([A-Z0-9-]+)/?", self.path)
+            if m and vehicules.est_vehicule(m.group(1)):
+                self.send_response(302)
+                self.send_header("Location", f"/vehicule/{m.group(1)}/")
+                return self.end_headers()
             if m:
                 return self.envoyer(200, page("revue_app.html").replace("__JOB__", m.group(1)), "text/html")
+            m = re.fullmatch(r"/vehicule/([A-Z0-9-]+)/", self.path)
+            if m:
+                return self.envoyer(200, page("vehicule.html").replace("__JOB__", m.group(1)), "text/html")
+            m = re.fullmatch(r"/vehicule/([A-Z0-9-]+)/(brouillon|public)/([\w./-]*)(?:\?.*)?", self.path)
+            if m:  # jamais gardé par le navigateur : le contrôle à l'œil doit porter sur les images actuelles
+                dossier(m.group(1))
+                return self.envoyer(200, *vehicules.fichier_page(*m.groups()), garder=False)
+            m = re.fullmatch(r"/o/([A-Z0-9-]+)/([0-9a-f-]{36})\.jpg", self.path)
+            if m:
+                dossier(m.group(1))
+                return self.envoyer(200, vehicules.grande(*m.groups()), "image/jpeg")
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/vehicule", self.path)
+            if m:
+                return self.envoyer(200, vehicules.etat(m.group(1)) | {"travail": TRAVAUX.get(m.group(1))})
             m = re.fullmatch(r"/api/([A-Z0-9-]+)/(etat|fiches|suivi)", self.path)
             if m:
                 job, quoi = m.groups()
@@ -588,13 +611,19 @@ class H(BaseHTTPRequestHandler):
                 return self.envoyer(200, {"ok": True})
             if self.path == "/api/lots":
                 job = str(a.get("job", ""))
+                if a.get("type") == "vehicule":
+                    titre = str(a.get("titre") or "").strip()[:200]
+                    if not titre:
+                        raise ValueError("Donne un titre à l'annonce, par exemple « Peugeot J7 ».")
+                    lots.creer(job, a.get("source") or {}, a.get("proprietaire") or {}, {"type": "vehicule", "titre": titre})
+                    return self.envoyer(200, {"ok": True})
                 lots.creer(job, a.get("source") or {}, a.get("proprietaire") or {})
                 preparer(job, a.get("niveau", "normal"))
                 return self.envoyer(200, {"ok": True})
             if self.path == "/api/ventes":
                 ventes.agir(a)
                 return self.envoyer(200, ventes.lire())
-            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|reessayer|completer|preparer|retirer|generer|arreter|description|prix)", self.path)
+            m = re.fullmatch(r"/api/([A-Z0-9-]+)/(action|reessayer|completer|preparer|retirer|generer|arreter|description|prix|images|vehicule|page)", self.path)
             if not m:
                 return self.envoyer(404, {"erreur": "introuvable"})
             job, quoi = m.groups()
@@ -610,6 +639,18 @@ class H(BaseHTTPRequestHandler):
             elif quoi == "prix":
                 fiches_vues = {fiches_lot.numero(f): f for f in fiches_lot.lire_fiches(job)}
                 return self.envoyer(200, {"ok": True, "n": prix.modifier(fiches_vues, a.get("ref"), a)})
+            elif quoi == "images":
+                vehicules.modifier_images(job, a)
+            elif quoi == "vehicule":
+                if a.get("relire"):
+                    vehicules.photos_album(job, vehicules.lire_json(dossier(job) / "vehicule.json")["album"], relire=True)
+                else:
+                    vehicules.modifier_fiche(job, a.get("champs", {}))
+            elif quoi == "page":
+                final = bool(a.get("final"))
+                if final and not a.get("floutages_verifies"):
+                    raise ValueError("contrôle d'abord les floutages du brouillon")
+                travailler(job, "Version finale" if final else "Brouillon", lambda dire: vehicules.generer(job, final, dire))
             elif quoi == "preparer":
                 preparer(job, a.get("niveau", "normal"))
             elif quoi == "retirer":

@@ -494,12 +494,12 @@ def etat_public(job):
         "a_controler": sum(p not in controlees for o in e["objets"] for p in o["photos"])}
 
 
-def catalogue_pdf(job, final=False):
+def catalogue_pdf(job, final=False, options=()):
     """Régénère le catalogue avec l'état actuel de la revue et d'Airtable, et rend le fichier."""
     if not (dossier(job) / "revue" / "etat.json").exists():
         raise ValueError("lot inconnu")
     with VERROU_PDF:
-        r = subprocess.run([sys.executable, str(EXPORT_PDF), "--job", job, *(["--final", "--photos-verifiees"] if final else [])],
+        r = subprocess.run([sys.executable, str(EXPORT_PDF), "--job", job, *(["--final", "--photos-verifiees"] if final else []), *options],
                            capture_output=True, text=True, timeout=300)
         if r.returncode:
             raise RuntimeError((r.stderr.strip().splitlines() or ["échec de l'export"])[-1])
@@ -548,9 +548,10 @@ class H(BaseHTTPRequestHandler):
                 if quoi == "suivi":
                     return self.envoyer(200, {"travail": TRAVAUX.get(job), "envoi": ENVOIS.get(job), "generation": GENERATIONS.get(job, {})})
                 return self.envoyer(200, etat_public(job) if quoi == "etat" else fiches(job))
-            m = re.fullmatch(r"/job/([A-Z0-9-]+)/catalogue(-final)?\.pdf", self.path)
+            m = re.fullmatch(r"/job/([A-Z0-9-]+)/catalogue(-final)?\.pdf(?:\?(.*))?", self.path)
             if m:
-                return self.envoyer(200, catalogue_pdf(m.group(1), bool(m.group(2))), "application/pdf")
+                options = [f"--{o}" for o in ("sans-prix", "sans-conditions") if o in (m.group(3) or "").split("&")]
+                return self.envoyer(200, catalogue_pdf(m.group(1), bool(m.group(2)), options), "application/pdf")
             m = re.fullmatch(r"/v/([A-Z0-9-]+)/([0-9a-f-]{36})\.webp", self.path)
             if m:
                 f = dossier(m.group(1)) / "revue" / "v" / f"{m.group(2)}.webp"

@@ -558,10 +558,10 @@ class H(BaseHTTPRequestHandler):
             if m:  # jamais gardé par le navigateur : le contrôle à l'œil doit porter sur les images actuelles
                 dossier(m.group(1))
                 return self.envoyer(200, *vehicules.fichier_page(*m.groups()), garder=False)
-            m = re.fullmatch(r"/o/([A-Z0-9-]+)/([0-9a-f-]{36})\.jpg", self.path)
+            m = re.fullmatch(r"/o/([A-Z0-9-]+)/([0-9a-f-]{36})\.jpg(?:\?r=(\d+))?", self.path)
             if m:
                 dossier(m.group(1))
-                return self.envoyer(200, vehicules.grande(*m.groups()), "image/jpeg")
+                return self.envoyer(200, vehicules.tourner(*m.groups()[:2], vehicules.grande(*m.groups()[:2]), m.group(3) or 0), "image/jpeg")
             m = re.fullmatch(r"/api/([A-Z0-9-]+)/vehicule", self.path)
             if m:
                 return self.envoyer(200, vehicules.etat(m.group(1)) | {"travail": TRAVAUX.get(m.group(1))})
@@ -575,16 +575,19 @@ class H(BaseHTTPRequestHandler):
             if m:
                 options = [f"--{o}" for o in ("sans-prix", "sans-conditions") if o in (m.group(3) or "").split("&")]
                 return self.envoyer(200, catalogue_pdf(m.group(1), bool(m.group(2)), options), "application/pdf")
-            m = re.fullmatch(r"/v/([A-Z0-9-]+)/([0-9a-f-]{36})\.webp", self.path)
+            m = re.fullmatch(r"/v/([A-Z0-9-]+)/([0-9a-f-]{36})\.webp(?:\?r=(\d+))?", self.path)
             if m:
                 f = dossier(m.group(1)) / "revue" / "v" / f"{m.group(2)}.webp"
                 if not f.exists():
                     f.parent.mkdir(parents=True, exist_ok=True)
                     f.write_bytes(immich(f"/assets/{m.group(2)}/thumbnail?size=thumbnail", raw=True))
+                if vehicules.est_vehicule(m.group(1)):  # la rotation peut changer : pas gardé par le navigateur sans « r »
+                    return self.envoyer(200, vehicules.tourner(*m.groups()[:2], f.read_bytes(), m.group(3)), "image/webp", bool(m.group(3)))
                 return self.envoyer(200, f.read_bytes(), "image/webp")
-            m = re.fullmatch(r"/p/([A-Z0-9-]+)/([0-9a-f-]{36})\.jpg", self.path)
+            m = re.fullmatch(r"/p/([A-Z0-9-]+)/([0-9a-f-]{36})\.jpg(?:\?r=(\d+))?", self.path)
             if m:
-                return self.envoyer(200, analyser_lot.apercu(*m.groups()), "image/jpeg")
+                image = analyser_lot.apercu(*m.groups()[:2])
+                return self.envoyer(200, vehicules.tourner(*m.groups()[:2], image, m.group(3)) if m.group(3) else image, "image/jpeg")
             m = re.fullmatch(r"/api/([A-Z0-9-]+)/doublons/(strict|normal|large)", self.path)
             if m:
                 job = m.group(1)
@@ -638,7 +641,7 @@ class H(BaseHTTPRequestHandler):
                 modifier_description(job, a)
             elif quoi == "prix":
                 fiches_vues = {fiches_lot.numero(f): f for f in fiches_lot.lire_fiches(job)}
-                return self.envoyer(200, {"ok": True, "n": prix.modifier(fiches_vues, a.get("ref"), a)})
+                return self.envoyer(200, {"ok": True, "n": prix.modifier(fiches_vues, a.get("ref"), a, decrite=not vehicules.est_vehicule(job))})
             elif quoi == "images":
                 vehicules.modifier_images(job, a)
             elif quoi == "vehicule":
@@ -647,9 +650,10 @@ class H(BaseHTTPRequestHandler):
                 else:
                     vehicules.modifier_fiche(job, a.get("champs", {}))
             elif quoi == "page":
+                if "verifie" in a:
+                    vehicules.noter_verifie(job, bool(a["verifie"]))
+                    return self.envoyer(200, {"ok": True})
                 final = bool(a.get("final"))
-                if final and not a.get("floutages_verifies"):
-                    raise ValueError("contrôle d'abord les floutages du brouillon")
                 travailler(job, "Version finale" if final else "Brouillon", lambda dire: vehicules.generer(job, final, dire))
             elif quoi == "preparer":
                 preparer(job, a.get("niveau", "normal"))

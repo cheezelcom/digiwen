@@ -25,7 +25,9 @@ LIBELLES = {"modele": "Modele", "annee": "Annee", "kilometrage": "Kilometrage", 
             "etat_marche": "Etat de marche", "controle_technique": "Controle technique", "carte_grise": "Carte grise",
             "dimensions": "Dimensions"}
 DIRECTS = ("titre", "marque", "etat")
-IMAGES = ("vues", "photos", "photo_plaque", "exclues", "floutages")
+IMAGES = ("vues", "photos", "photo_plaque", "exclues", "floutages", "rotations")
+MISE_EN_PAGE = {"rotations": {}, "couverture": None}  # absents des premiers vehicule.json
+QUARTS = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}  # sens horaire
 VERROU = threading.Lock()
 
 
@@ -36,6 +38,11 @@ def est_vehicule(job):
 
 def lire_json(fichier, defaut=None):
     return json.loads(fichier.read_text()) if fichier.exists() else defaut
+
+
+def lire_vehicule(job):
+    d = lire_json(JOBS / job / "vehicule.json")
+    return d and MISE_EN_PAGE | d
 
 
 def lancer(job, *options):
@@ -72,7 +79,7 @@ def fiche_de(job):
     """Fiche Airtable du véhicule, créée si elle n'existe pas encore."""
     if fiches := lire_fiches(job):
         return fiches[0]
-    d = lire_json(JOBS / job / "vehicule.json")
+    d = lire_vehicule(job)
     principale = photos_album(job, d["album"]).get(couverture(d), {}).get("id")
     champs = {CHAMPS["titre"]: d["titre"], CHAMPS["sku"]: f"{job}-001", CHAMPS["statut"]: "À compléter", CHAMPS["categorie"]: "Véhicule",
               CHAMPS["etat"]: "used"} | liens_du_lot(cle_airtable(), job)
@@ -87,12 +94,15 @@ def nom_vue(v):
 
 
 def couverture(d):
+    """Photo choisie par Ben, sinon la première."""
+    if d["couverture"] in d["photos"]:
+        return d["couverture"]
     return next(iter([*d["photos"], *map(nom_vue, d["vues"])]), None)
 
 
 def id_couverture(job):
     """Photo à montrer dans l'outil ; None tant que l'album n'a pas été lu."""
-    d, photos = lire_json(JOBS / job / "vehicule.json"), lire_json(JOBS / job / "revue" / "photos.json", {})
+    d, photos = lire_vehicule(job), lire_json(JOBS / job / "revue" / "photos.json", {})
     return photos.get(couverture(d), {}).get("id") if d else None
 
 
@@ -116,28 +126,41 @@ def textes(f):
 def etat(job):
     with VERROU:  # deux ouvertures en même temps ne créent pas deux fiches
         initialiser(job)
-        d = lire_json(JOBS / job / "vehicule.json")
+        d = lire_vehicule(job)
         photos = photos_album(job, d["album"])
         f = fiche_de(job)
     dossier = JOBS / job
     controle, final = lire_json(dossier / "vehicule-controle.json"), lire_json(dossier / "revue" / "final.json")
-    a_jour = bool(controle) and controle["images"] == {k: d[k] for k in IMAGES}
+    a_jour = bool(controle) and {"rotations": {}} | controle["images"] == {k: d[k] for k in IMAGES}
     t = textes(f)
     return {"job": job, "images": {k: d[k] for k in IMAGES}, "plaque": d["plaque"], "photos": photos, "couverture": couverture(d),
-            "champs": champs_de(f), "alertes": textes_sensibles(" \n".join(str(v) for v in t.values() if v)),
+            "couverture_choisie": d["couverture"], "champs": champs_de(f), "alertes": textes_sensibles(" \n".join(str(v) for v in t.values() if v)),
             "fiche": {k: f[k] for k in ("id", "sku", "statut", "prix", "conditions", "precisions")},
-            "brouillon": controle and {"date": controle["date"], "a_jour": a_jour, "signalees": lire_json(dossier / "revue" / "signalees.json", {})},
+            "brouillon": controle and {"date": controle["date"], "a_jour": a_jour, "verifie": a_jour and verifie(job, controle), "signalees": lire_json(dossier / "revue" / "signalees.json", {})},
             "final": final and {"date": final["date"], "a_jour": a_jour and final["textes"] == t and final["plaque"] == d["plaque"]
+                                and final.get("couverture") == couverture(d)
                                 and final["brouillon"] == controle["date"]}}
+
+
+def verifie(job, controle):
+    """Vrai si Ben a contrôlé à l'œil les images mêmes de ce brouillon."""
+    return (lire_json(JOBS / job / "revue" / "verifie.json") or {}).get("empreinte") == controle["empreinte"]
+
+
+def noter_verifie(job, oui):
+    controle = lire_json(JOBS / job / "vehicule-controle.json")
+    if oui and not controle:
+        raise ValueError("crée d'abord le brouillon")
+    ecrire_json(JOBS / job / "revue" / "verifie.json", {"empreinte": controle["empreinte"] if oui else None})
 
 
 def modifier_images(job, a):
     """Choix, ordre et floutage des photos, et lignes de la plaque : ce qui est dans vehicule.json."""
     with VERROU:
         fichier = JOBS / job / "vehicule.json"
-        d = json.loads(fichier.read_text())
+        d = lire_vehicule(job)
         photos = photos_album(job, d["album"])
-        for k in set(a) & {"vues", "photos", "exclues", "floutages", "plaque", "photo_plaque"}:
+        for k in set(a) & {"vues", "photos", "exclues", "floutages", "plaque", "photo_plaque", "rotations", "couverture"}:
             d[k] = a[k]
         vues, connues = [nom_vue(v) for v in d["vues"]], set(photos)
         cites = [*vues, *d["photos"], *d["exclues"], *([d["photo_plaque"]] if d["photo_plaque"] else [])]
@@ -150,6 +173,11 @@ def modifier_images(job, a):
         for zones in d["floutages"].values():
             if any(len(z) != 4 or not (0 <= z[0] < z[2] <= 1 and 0 <= z[1] < z[3] <= 1) for z in zones):
                 raise ValueError("zone à flouter invalide")
+        d["rotations"] = {n: r for n, r in d["rotations"].items() if r}
+        if any(r not in QUARTS or n not in photos or photos[n]["v360"] for n, r in d["rotations"].items()):
+            raise ValueError("rotation invalide")
+        if d["couverture"] not in d["photos"]:
+            d["couverture"] = None
         d["floutages"] = {n: z for n, z in d["floutages"].items() if z}
         d["plaque"] = {str(k).strip()[:80]: str(v).strip()[:200] for k, v in d["plaque"].items() if str(k).strip() and str(v).strip()}
         ecrire_json(fichier, d)
@@ -175,8 +203,10 @@ def generer(job, final, dire):
         if final and f["statut"] != PRET:
             raise ValueError("la version finale demande une fiche « Prêt »")
         t = textes(f)
-        d = lire_json(dossier / "vehicule.json") | t
+        d = lire_vehicule(job) | t
         ecrire_json(dossier / "vehicule.json", d)
+    if final and not ((controle := lire_json(dossier / "vehicule-controle.json")) and verifie(job, controle)):
+        raise ValueError("contrôle d'abord les floutages du brouillon")
     total, faites, signalees, lignes = len(d["vues"]) + len(d["photos"]), 0, {}, []
     dire("Vérification…" if final else f"Images : 0 sur {total}")
     p = subprocess.Popen(lancer(job, *(["--final", "--floutages-verifies"] if final else [])), stdout=subprocess.PIPE,
@@ -193,17 +223,29 @@ def generer(job, final, dire):
     if p.wait():
         raise RuntimeError((lignes or ["échec du générateur"])[-1])
     if final:
-        ecrire_json(dossier / "revue" / "final.json", {"date": time.strftime("%Y-%m-%d %H:%M"), "textes": t, "plaque": d["plaque"],
+        ecrire_json(dossier / "revue" / "final.json", {"date": time.strftime("%Y-%m-%d %H:%M"), "textes": t, "plaque": d["plaque"], "couverture": couverture(d),
                                                        "brouillon": lire_json(dossier / "vehicule-controle.json")["date"]})
         return "Version finale créée, non publiée"
     ecrire_json(dossier / "revue" / "signalees.json", signalees)
     if d["photos"]:  # image du brouillon : déjà floutée, sans métadonnées
-        img, tampon = Image.open(dossier / "brouillon" / "p01.jpg"), io.BytesIO()
+        img, tampon = Image.open(dossier / "brouillon" / f"p{d['photos'].index(couverture(d)) + 1:02d}.jpg"), io.BytesIO()
         img.thumbnail((1440, 1440))
         img.save(tampon, "JPEG", quality=85)
         if [x["size"] for x in f["apercu"] or []] != [len(tampon.getvalue())]:
             envoyer(cle_airtable(), f["id"], "001.jpg", tampon.getvalue(), bool(f["apercu"]))
     return "Brouillon prêt : contrôle chaque photo et chaque vue 360°"
+
+
+def tourner(job, pid, image, demande=None):
+    """Vignette ou aperçu tourné comme dans l'annonce. `demande` : rotation voulue par l'écran, pas forcément enregistrée."""
+    if demande is None:
+        nom = next((n for n, p in lire_json(JOBS / job / "revue" / "photos.json", {}).items() if p["id"] == pid), None)
+        demande = (lire_vehicule(job) or MISE_EN_PAGE)["rotations"].get(nom, 0)
+    if int(demande) not in QUARTS:
+        return image
+    img, tampon = Image.open(io.BytesIO(image)), io.BytesIO()
+    ImageOps.exif_transpose(img).convert("RGB").transpose(QUARTS[int(demande)]).save(tampon, img.format, quality=88)
+    return tampon.getvalue()
 
 
 def grande(job, pid):
@@ -233,7 +275,7 @@ def fichier_page(job, version, chemin):
 
 def resume(job):
     """Carte du véhicule sur l'accueil."""
-    d, lot = lire_json(JOBS / job / "vehicule.json"), lire_json(JOBS / job / "lot.json", {})
+    d, lot = lire_vehicule(job), lire_json(JOBS / job / "lot.json", {})
     pid = id_couverture(job)
     return {"type": "vehicule", "titre": d["titre"] if d else lot.get("titre"), "pret": True, "couvertures": [pid] if pid else [],
             "vues": len(d["vues"]) if d else 0, "photos": len(d["photos"]) if d else 0,

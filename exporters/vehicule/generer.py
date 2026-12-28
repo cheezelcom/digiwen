@@ -34,9 +34,11 @@ SIGNATURE = '<meta name="generator" content="Digiwen véhicule">'
 FACULTATIFS = {"marque": "Marque", "modele": "Modèle", "annee": "Année", "kilometrage": "Kilométrage", "energie": "Énergie",
                "boite": "Boîte de vitesses", "etat_marche": "État de marche", "controle_technique": "Contrôle technique",
                "carte_grise": "Carte grise", "dimensions": "Dimensions", "conditions": "Conditions", "precisions": "Précisions"}
+CLES = ("annee", "kilometrage", "energie", "boite", "etat_marche")  # mis en avant sous le titre
 ACCROCHE = ("prix", "description")  # sous le titre, facultatifs aussi
+MISE_EN_PAGE = {"rotations": {}, "couverture": None}  # facultatifs, avec leur valeur par défaut
 OBLIGATOIRES = {"titre", "album", "photo_plaque", "plaque", "vues", "photos", "exclues", "floutages"}
-IMAGES = ("vues", "photos", "photo_plaque", "exclues", "floutages")  # ce que le contrôle humain a couvert
+IMAGES = ("vues", "photos", "photo_plaque", "exclues", "floutages", "rotations")  # ce que le contrôle humain a couvert
 # En plus des motifs d'analyser_lot : ancien format d'immatriculation, numéro de châssis, libellés de numéro de série.
 INTERDITS = {
     "plaque d'immatriculation": r"\b\d{1,4}[ -]?[A-Z]{1,3}[ -]?(\d{2}|2[AB])\b",
@@ -62,10 +64,16 @@ def nom_vue(vue):
 def verifier_description(d):
     """Arrête tout si la description est incomplète, incohérente ou contient un texte à ne pas publier."""
     erreurs = [f"champ manquant : {c}" for c in sorted(OBLIGATOIRES - d.keys())]
-    erreurs += [f"champ inconnu : {c}" for c in sorted(d.keys() - OBLIGATOIRES - FACULTATIFS.keys() - set(ACCROCHE))]
+    erreurs += [f"champ inconnu : {c}" for c in sorted(d.keys() - OBLIGATOIRES - FACULTATIFS.keys() - set(ACCROCHE) - MISE_EN_PAGE.keys())]
     if erreurs:
         sys.exit("vehicule.json : " + " ; ".join(erreurs))
+    for c, defaut in MISE_EN_PAGE.items():
+        d[c] = d.get(c) or defaut
     publiees = [nom_vue(v) for v in d["vues"]] + d["photos"]
+    if d["couverture"] and d["couverture"] not in d["photos"]:
+        erreurs.append(f"la couverture {d['couverture']} n'est pas dans « photos »")
+    vues = [nom_vue(v) for v in d["vues"]]
+    erreurs += [f"rotation invalide pour {n} : {r}" for n, r in d["rotations"].items() if r not in QUARTS or n in vues]
     if not publiees:
         erreurs.append("aucune photo à publier")
     erreurs += [f"{n} cité plusieurs fois" for n in sorted({n for n in publiees if publiees.count(n) > 1})]
@@ -111,9 +119,14 @@ def resoudre(d, album):
     return photos
 
 
-def charger(photo, zones):
-    """Original redressé, sans métadonnées, zones floutées."""
+QUARTS = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}  # sens horaire
+
+
+def charger(photo, zones, rotation=0):
+    """Original redressé et tourné, sans métadonnées, zones floutées."""
     src = ImageOps.exif_transpose(Image.open(io.BytesIO(api(f"/assets/{photo['id']}/original", raw=True)))).convert("RGB")
+    if rotation:
+        src = src.transpose(QUARTS[rotation])
     im = Image.new("RGB", src.size)
     im.paste(src)
     l, h = im.size
@@ -169,27 +182,32 @@ def decouper_360(im, dossier):
 def ecrire_page(dossier, d, scenes, brouillon):
     def tableau(titre, lignes):
         corps = "".join(f"<tr><th>{html.escape(k)}</th><td>{html.escape(str(v))}</td></tr>" for k, v in lignes)
-        return f"<h2>{titre}</h2><table>{corps}</table>" if lignes else ""
+        return f"<section><h2>{titre}</h2><table>{corps}</table></section>" if lignes else ""
 
-    titre, visite, css, js = html.escape(d["titre"]), "", "", ""
+    titre, visite, css, js, couverture = html.escape(d["titre"]), "", "", "", ""
     if scenes:
         boutons = "".join(
             f'<button data-s="{s}">{html.escape(v.get("titre") if isinstance(v, dict) and v.get("titre") else f"Vue {k}")}'
             "</button>" for k, (s, v) in enumerate(zip(scenes, d["vues"]), 1))
-        visite = ('<p>Visite 360° : glissez pour tourner, pincez pour zoomer.</p><div id="v"></div>'
-                  f"<nav>{boutons}</nav>")
+        visite = ('<section id="visite"><h2>Visite 360°</h2><p class="aide">Glissez pour tourner, pincez pour zoomer.</p><div id="v"></div>'
+                  f"<nav>{boutons}</nav></section>")
         css, js = '<link rel="stylesheet" href="pannellum.css">', '<script src="pannellum.js"></script>'
     photos = "".join(f'<a href="p{k:02d}.jpg"><img src="m{k:02d}.jpg" alt="Photo {k}" loading="lazy"></a>'
                      for k in range(1, len(d["photos"]) + 1))
+    if d["photos"]:
+        k = d["photos"].index(d["couverture"]) + 1 if d["couverture"] else 1
+        couverture = f'<img class="couv" src="p{k:02d}.jpg" alt="{titre}" data-k="{k - 1}">'
+    cles = "".join(f"<li><span>{nom}</span>{html.escape(d[c])}</li>" for c, nom in FACULTATIFS.items() if c in CLES and d.get(c))
     accroche = f'<p class="prix">{html.escape(d["prix"])}</p>' if d.get("prix") else ""
     accroche += f'<p class="texte">{html.escape(d["description"])}</p>' if d.get("description") else ""
     valeurs = {
-        "accroche": accroche,
+        "accroche": accroche, "couverture": couverture, "cles": f'<ul class="cles">{cles}</ul>' if cles else "",
+        "allers": "".join(f'<a href="#{i}">{nom}</a>' for i, nom, oui in (("photos", "Photos", d["photos"]), ("visite", "Visite 360°", scenes)) if oui),
         "titre_page": titre + (" – visite 360°" if scenes else ""), "titre": titre, "css_visite": css, "js_visite": js,
         "bandeau": '<p class="b">BROUILLON – usage interne, floutages à contrôler</p>' if brouillon else "",
         "visite": visite, "plaque": tableau("Plaque constructeur", list(d["plaque"].items())),
         "informations": tableau("Informations", [(nom, d[c]) for c, nom in FACULTATIFS.items() if d.get(c)]),
-        "photos": f'<h2>Photos</h2><div class="g">{photos}</div>' if photos else "",
+        "photos": f'<section id="photos"><h2>Photos</h2><div class="g">{photos}</div></section>' if photos else "",
         "scenes": json.dumps(scenes)}
     page = re.sub(r"@@(\w+)@@", lambda m: valeurs[m.group(1)], (ICI / "modele.html").read_text())
     (dossier / "index.html").write_text(page)
@@ -243,7 +261,7 @@ def initialiser(fichier, album, titre):
         sys.exit("Album vide ou introuvable.")
     d = {"titre": titre, "album": album, "annee": None, "kilometrage": None, "etat_marche": None, "prix": None,
          "photo_plaque": None, "plaque": {}, "vues": [a["originalFileName"] for a in photos if est_360(a)],
-         "photos": [a["originalFileName"] for a in photos if not est_360(a)], "exclues": {}, "floutages": {}}
+         "photos": [a["originalFileName"] for a in photos if not est_360(a)], "exclues": {}, "floutages": {}, **MISE_EN_PAGE}
     fichier.parent.mkdir(parents=True, exist_ok=True)
     fichier.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n")
     print(f"{len(d['vues'])} vue(s) 360° et {len(d['photos'])} photo(s) · {fichier}\n"
@@ -265,7 +283,7 @@ def generer_brouillon(d, cible, controle):
         zones = d["floutages"].get(n, [])
         print(f"{n} : {len(zones)} zone(s) floutée(s)" + (f" · À VÉRIFIER : {', '.join(raisons)}" if raisons else ""),
               flush=True)
-        return charger(photos[n], zones)
+        return charger(photos[n], zones, d["rotations"].get(n, 0))
 
     for k, v in enumerate(d["vues"], 1):
         scenes[f"v{k:02d}"] = decouper_360(suivante(nom_vue(v)), provisoire / f"v{k:02d}")
@@ -292,7 +310,7 @@ def generer_final(d, brouillon, cible, controle):
     if not controle.exists() or not brouillon.exists():
         sys.exit("Version finale refusée : générer d'abord un brouillon et le contrôler.")
     c = json.loads(controle.read_text())
-    if c["album"] != d["album"] or c["images"] != {k: d[k] for k in IMAGES}:
+    if c["album"] != d["album"] or {"rotations": {}} | c["images"] != {k: d[k] for k in IMAGES}:
         sys.exit("Version finale refusée : photos ou floutages modifiés depuis le brouillon. Le refaire et le contrôler.")
     if c["empreinte"] != empreinte(brouillon):
         sys.exit("Version finale refusée : les images du brouillon ont changé. Le refaire et le contrôler.")

@@ -46,15 +46,15 @@ def ecrire(envois):
         appeler(cle_airtable(), f"{AIRTABLE}/{BASE}/{TABLE}", {"records": enregs[i:i + 10]}, "PATCH")
 
 
-def modifier(fiches, ref, a):
-    """Action de l'écran sur la fiche `ref`. Rend le nombre de fiches écrites."""
+def modifier(fiches, ref, a, decrite=True):
+    """Action de l'écran sur la fiche `ref`. Rend le nombre de fiches écrites. `decrite` : exiger une description pour « Prêt »."""
     fiche, quoi = fiches.get(ref), a.get("type")
     if not fiche:
         raise ValueError("la fiche Airtable n'est pas encore créée : attends « Enregistré »")
     if quoi == "champ":
         envois = [(fiche, propre(a.get("champs", {})))]
     elif quoi == "valider":
-        if not fiche["description"]:
+        if decrite and not fiche["description"]:
             raise ValueError("valide d'abord la description de cet objet")
         envois = [(fiche, {"statut": PRET})] if fiche["statut"] in (None, "", A_COMPLETER) else []
     elif quoi == "rouvrir":

@@ -31,9 +31,11 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - `exporters/vehicule/generer.py`, mode d'emploi dans son README.
 - **Dans l'outil (27/12)**, demandé par Ben : accueil > « Nouveau » > « Véhicule », puis page du véhicule (photos, 360°, zones à flouter, fiche, prix, brouillon, version finale). Testé avec de faux services seulement.
 - Testé en régénérant le J7 depuis Immich dans un dossier temporaire : les 434 images sont identiques à celles de la page en ligne (`fiches/peugeot-j7/web2/`). Page essayée dans Chromium.
-- La page J7 en ligne vient toujours de l'ancien script `fiches/page_j7.py`. Aucun job véhicule n'est créé : en choisissant l'album du J7 dans « Nouveau », l'outil reprend `exemples/peugeot-j7.json` (ordre, floutages, plaque).
+- La page J7 en ligne vient toujours de l'ancien script `fiches/page_j7.py`. Dans l'outil, en choisissant l'album du J7 dans « Nouveau », l'outil reprend `exemples/peugeot-j7.json` (ordre, floutages, plaque).
 - La clé Immich n'a pas le droit `face.read` et l'OCR n'a rien rendu pour cet album, même sur les immatriculations : le repérage automatique n'aide pas, tout repose sur le contrôle à l'œil.
 - À voir avec Ben : année, kilométrage, état de marche et prix du J7 ; poids de la plaque « à vérifier ».
+- **28/12** : Ben a créé le J7 (`TJ7-01`, « Prêt », 1 500 €, sans texte). Il ne pouvait pas créer la version finale : « Marquer prêt » exigeait un texte et rien n'expliquait le bouton grisé. Corrigé : texte facultatif pour un véhicule, étapes restantes affichées, contrôle des floutages enregistré par brouillon. Ajoutés : rotation, photo de couverture, glisser-déposer, page d'annonce refaite.
+- À décider par Ben : mise en ligne de la version finale (rien n'est publié par l'outil).
 - Pas encore fait : estimation du prix et proposition de texte par Claude pour un véhicule.
 
 ## Repères techniques

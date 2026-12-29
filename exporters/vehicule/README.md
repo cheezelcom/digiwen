@@ -35,7 +35,9 @@ Pour un essai sans toucher aux vrais jobs : `DIGIWEN_JOBS=$(mktemp -d)`.
 | `vues` | photos 360° dans l'ordre : nom du fichier, ou `{"photo": …, "titre": "Cabine"}` (« Vue 1 » par défaut) |
 | `photos` | autres photos, dans l'ordre |
 | `exclues` | photos à ne pas publier, avec la raison |
-| `floutages` | par photo, zones `[gauche, haut, droite, bas]` entre 0 et 1, sur l'image redressée ; élargies de 30 % |
+| `floutages` | par photo, zones `[gauche, haut, droite, bas]` entre 0 et 1, sur l'image redressée et tournée ; élargies de 30 % |
+| `rotations` | facultatif : par photo (pas les 360°), 90, 180 ou 270 degrés dans le sens horaire |
+| `couverture` | facultatif : photo en tête de page, prise dans `photos` ; la première par défaut |
 
 Les photos sont désignées par leur nom de fichier d'origine. Une zone à cheval sur le bord d'une 360° se déclare en deux.
 

@@ -4,7 +4,7 @@ main{max-width:1180px;margin:auto;padding:0 16px 56px}.tete{display:grid;grid-te
 h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 10px}h2{margin:36px 0 12px;font-size:22px}.prix{font-size:28px;font-weight:700;margin:0 0 14px}.texte,td{white-space:pre-line}.texte{max-width:70ch;margin:0 0 16px}.aide{color:#aaa;margin:0 0 10px}
 .cles{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px}.cles li{background:#222;border-radius:10px;padding:8px 14px;font-weight:600}.cles span{display:block;color:#aaa;font-size:12.5px;font-weight:400}
 .allers{display:flex;gap:10px;flex-wrap:wrap}.allers a{background:#c33;color:#fff;text-decoration:none;border-radius:10px;padding:12px 18px;font-weight:600}.allers a+a{background:#333}
-#v{width:100%;height:70vh;height:70dvh;border-radius:14px;overflow:hidden}nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}button{flex:1;padding:12px;border:0;border-radius:10px;background:#333;color:#eee;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#c33}
+#v{width:100%;height:70vh;height:70dvh;border-radius:14px;overflow:hidden}#voile{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#111;color:#aaa;opacity:0;pointer-events:none;transition:opacity .25s}#voile.on{opacity:1}nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}button{flex:1;padding:12px;border:0;border-radius:10px;background:#333;color:#eee;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#c33}
 table{border-collapse:collapse;width:100%;max-width:720px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid #333;vertical-align:top}th{color:#aaa;font-weight:400;width:42%}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.g img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:10px}@media(max-width:760px){.tete{grid-template-columns:1fr;padding:0 0 8px;gap:16px}.couv{width:calc(100% + 32px);margin:0 -16px;border-radius:0;max-height:60vh}.g{grid-template-columns:1fr 1fr}}
 dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;background:#000;color:#eee}dialog img{width:100%;height:100%;object-fit:contain}dialog button{position:absolute;width:48px;height:48px;padding:0;background:#0009;font-size:22px}#fermer{top:8px;right:8px}#avant{left:8px;top:50%}#apres{right:8px;top:50%}#rang{position:absolute;bottom:10px;width:100%;text-align:center}</style>
@@ -13,9 +13,18 @@ dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:100vw;max
 @@js_visite@@<script>
 const $=id=>document.getElementById(id),scenes=@@scenes@@,premiere=Object.keys(scenes)[0];
 if(premiere){
-const v=pannellum.viewer("v",{default:{firstScene:premiere,autoLoad:true,sceneFadeDuration:600,hfov:100,minHfov:30},scenes});
+const v=pannellum.viewer("v",{default:{firstScene:premiere,autoLoad:true,hfov:100,minHfov:30},scenes});
 const bs=[...document.querySelectorAll("nav button")],marquer=id=>bs.forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===id));
-bs.forEach(b=>b.onclick=()=>{v.loadScene(b.dataset.s);marquer(b.dataset.s)});marquer(premiere);
+// un voile cache la vue tant que ses tuiles arrivent : sans lui, elles s'affichent par blocs, mêlées à la vue précédente
+// connexion lente : au bout de 2,5 s, la vue apparaît en basse définition puis se précise
+const voile=document.createElement("div");voile.id="voile";voile.textContent="Chargement…";voile.className="on";$("v").append(voile);
+let voulue=premiere,depuis=Date.now(),minuteur;
+const suivre=()=>{clearTimeout(minuteur);const r=v.getRenderer(),t=Date.now()-depuis;
+if(v.isLoaded()&&v.getScene()!==voulue){v.loadScene(voulue);depuis=Date.now()}
+else if(t>8000||v.isLoaded()&&(t>2500||t>300&&!(r&&r.isLoading()))){voile.className="";return}
+minuteur=setTimeout(suivre,60)};
+v.on("error",()=>{clearTimeout(minuteur);voile.className=""});
+bs.forEach(b=>b.onclick=()=>{if(b.dataset.s===voulue)return;voulue=b.dataset.s;marquer(voulue);voile.className="on";depuis=Date.now();clearTimeout(minuteur);minuteur=setTimeout(suivre,260)});marquer(premiere);suivre();
 }
 const L=[...document.querySelectorAll(".g a")],d=$("d"),grande=$("grande");let i=0,x0=null;
 const voir=k=>{i=(k+L.length)%L.length;grande.src=L[i].getAttribute("href");$("rang").textContent=(i+1)+" / "+L.length};

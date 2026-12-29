@@ -40,6 +40,7 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
   - Retour arrière : même envoi avec `fiches/peugeot-j7/sauvegarde-en-ligne-20261229/` (ancienne page, identique à `web2/`).
   - Le CDN Hostinger recompresse les images et limite les grandes photos à 1600 px (2560 px dans `public/`).
   - **Nouvelle présentation en ligne (29/12, après-midi)**, validée par Ben : gabarit véhicule redessiné (`exporters/vehicule/modele.html`), mélange d'images entre deux vues 360° corrigé, vues renommées, poids « à vérifier » retirés de la plaque. Champ facultatif `orientations` : direction de départ de chaque 360°. Les images sont restées identiques à celles que Ben avait contrôlées.
+  - **Signalé par Ben (29/12), corrigé, pas encore en ligne** : un visiteur déjà venu voyait d'anciennes tuiles 360° et photos mêlées aux nouvelles, car le navigateur garde les images une semaine et les noms (`v01`, `p01`…) sont réutilisés. Vider le cache Hostinger n'y change rien. Le générateur ajoute maintenant une version à l'adresse des images (`?v=…`). Reste à refaire la version finale et à l'envoyer, avec l'accord de Ben.
   - Ben ne veut **pas de contact** sur la page.
   - Page précédente : `fiches/peugeot-j7/sauvegarde-en-ligne-20261229-b/`.
   - Le clone de paprika reste sur la branche `claude/mise-en-ligne-j7` : le générateur de `main` refuse le champ `orientations` du J7. Après fusion, repasser sur `main` et redémarrer `digiwen-revue` (sinon les polices ne s'affichent pas dans l'aperçu de l'outil).

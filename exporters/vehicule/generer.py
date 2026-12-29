@@ -186,9 +186,12 @@ def ecrire_page(dossier, d, scenes, brouillon):
         corps = "".join(f"<div><dt>{html.escape(k)}</dt><dd>{html.escape(str(v))}</dd></div>" for k, v in lignes)
         return f'<div class="{classe}"><h2>{titre}</h2><dl>{corps}</dl></div>' if lignes else ""
 
+    # les navigateurs gardent les images une semaine et les noms sont réutilisés d'une version à l'autre (p01, v01…) :
+    # sans version dans l'adresse, un visiteur revenu verrait d'anciennes tuiles mêlées aux nouvelles
+    version = f"?v={empreinte(dossier)[:10]}"
     titre, visite, css, js, couverture = html.escape(d["titre"]), "", "", "", ""
     if scenes:
-        scenes = {s: v | {"yaw": d["orientations"].get(nom_vue(vue), 0)} for (s, v), vue in zip(scenes.items(), d["vues"])}
+        scenes = {s: v | {"multiRes": v["multiRes"] | {"extension": v["multiRes"]["extension"] + version}, "yaw": d["orientations"].get(nom_vue(vue), 0)} for (s, v), vue in zip(scenes.items(), d["vues"])}
         boutons = "".join(
             f'<button data-s="{s}">{html.escape(v.get("titre") if isinstance(v, dict) and v.get("titre") else f"Vue {k}")}'
             "</button>" for k, (s, v) in enumerate(zip(scenes, d["vues"]), 1))
@@ -200,11 +203,11 @@ def ecrire_page(dossier, d, scenes, brouillon):
     grandes = n % 4 or (4 if n >= 12 else 0)
     places = {i * n // grandes for i in range(grandes)}
     photos = "".join(
-        f'<a href="p{k:02d}.jpg"{' class="grand"' if k - 1 in places else ""}>'
-        f'<img src="{"p" if k - 1 in places else "m"}{k:02d}.jpg" alt="{titre}, photo {k}" loading="lazy"></a>' for k in range(1, n + 1))
+        f'<a href="p{k:02d}.jpg{version}"{' class="grand"' if k - 1 in places else ""}>'
+        f'<img src="{"p" if k - 1 in places else "m"}{k:02d}.jpg{version}" alt="{titre}, photo {k}" loading="lazy"></a>' for k in range(1, n + 1))
     if n:
         k = d["photos"].index(d["couverture"]) + 1 if d["couverture"] else 1
-        couverture = f'<img class="couv" src="p{k:02d}.jpg" alt="{titre}" data-k="{k - 1}" fetchpriority="high">'
+        couverture = f'<img class="couv" src="p{k:02d}.jpg{version}" alt="{titre}" data-k="{k - 1}" fetchpriority="high">'
     cles = "".join(f"<li><span>{nom}</span>{html.escape(d[c])}</li>" for c, nom in FACULTATIFS.items() if c in CLES and d.get(c))
     # les champs mis en avant sous la photo ne sont pas répétés dans le tableau
     infos = tableau("Informations", [(nom, d[c]) for c, nom in FACULTATIFS.items() if d.get(c) and c not in CLES], "infos")

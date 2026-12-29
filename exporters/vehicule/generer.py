@@ -36,7 +36,7 @@ FACULTATIFS = {"marque": "Marque", "modele": "Modèle", "annee": "Année", "kilo
                "carte_grise": "Carte grise", "dimensions": "Dimensions", "conditions": "Conditions", "precisions": "Précisions"}
 CLES = ("annee", "kilometrage", "energie", "boite", "etat_marche")  # mis en avant sous le titre
 ACCROCHE = ("prix", "description")  # sous le titre, facultatifs aussi
-MISE_EN_PAGE = {"rotations": {}, "couverture": None}  # facultatifs, avec leur valeur par défaut
+MISE_EN_PAGE = {"rotations": {}, "couverture": None, "orientations": {}}  # facultatifs, avec leur valeur par défaut
 OBLIGATOIRES = {"titre", "album", "photo_plaque", "plaque", "vues", "photos", "exclues", "floutages"}
 IMAGES = ("vues", "photos", "photo_plaque", "exclues", "floutages", "rotations")  # ce que le contrôle humain a couvert
 # En plus des motifs d'analyser_lot : ancien format d'immatriculation, numéro de châssis, libellés de numéro de série.
@@ -74,6 +74,8 @@ def verifier_description(d):
         erreurs.append(f"la couverture {d['couverture']} n'est pas dans « photos »")
     vues = [nom_vue(v) for v in d["vues"]]
     erreurs += [f"rotation invalide pour {n} : {r}" for n, r in d["rotations"].items() if r not in QUARTS or n in vues]
+    erreurs += [f"orientation invalide pour {n} : {o}" for n, o in d["orientations"].items()
+                if n not in vues or not isinstance(o, (int, float)) or not -180 <= o <= 180]
     if not publiees:
         erreurs.append("aucune photo à publier")
     erreurs += [f"{n} cité plusieurs fois" for n in sorted({n for n in publiees if publiees.count(n) > 1})]
@@ -180,39 +182,49 @@ def decouper_360(im, dossier):
 
 
 def ecrire_page(dossier, d, scenes, brouillon):
-    def tableau(titre, lignes):
-        corps = "".join(f"<tr><th>{html.escape(k)}</th><td>{html.escape(str(v))}</td></tr>" for k, v in lignes)
-        return f"<section><h2>{titre}</h2><table>{corps}</table></section>" if lignes else ""
+    def tableau(titre, lignes, classe):
+        corps = "".join(f"<div><dt>{html.escape(k)}</dt><dd>{html.escape(str(v))}</dd></div>" for k, v in lignes)
+        return f'<div class="{classe}"><h2>{titre}</h2><dl>{corps}</dl></div>' if lignes else ""
 
     titre, visite, css, js, couverture = html.escape(d["titre"]), "", "", "", ""
     if scenes:
+        scenes = {s: v | {"yaw": d["orientations"].get(nom_vue(vue), 0)} for (s, v), vue in zip(scenes.items(), d["vues"])}
         boutons = "".join(
             f'<button data-s="{s}">{html.escape(v.get("titre") if isinstance(v, dict) and v.get("titre") else f"Vue {k}")}'
             "</button>" for k, (s, v) in enumerate(zip(scenes, d["vues"]), 1))
-        visite = ('<section id="visite"><h2>Visite 360°</h2><p class="aide">Glissez pour tourner, pincez pour zoomer.</p><div id="v"></div>'
-                  f"<nav>{boutons}</nav></section>")
+        visite = ('<section id="visite"><div class="entete"><div><h2>Visite 360°</h2><p class="aide">Glissez pour tourner, pincez pour zoomer.</p></div>'
+                  f'<nav aria-label="Vues 360°">{boutons}</nav></div><div id="v"></div></section>')
         css, js = '<link rel="stylesheet" href="pannellum.css">', '<script src="pannellum.js"></script>'
-    photos = "".join(f'<a href="p{k:02d}.jpg"><img src="m{k:02d}.jpg" alt="Photo {k}" loading="lazy"></a>'
-                     for k in range(1, len(d["photos"]) + 1))
-    if d["photos"]:
+    # une grande photo prend 4 cases : leur nombre est choisi pour remplir exactement une grille de 4 (ou 2) colonnes
+    n = len(d["photos"])
+    grandes = n % 4 or (4 if n >= 12 else 0)
+    places = {i * n // grandes for i in range(grandes)}
+    photos = "".join(
+        f'<a href="p{k:02d}.jpg"{' class="grand"' if k - 1 in places else ""}>'
+        f'<img src="{"p" if k - 1 in places else "m"}{k:02d}.jpg" alt="{titre}, photo {k}" loading="lazy"></a>' for k in range(1, n + 1))
+    if n:
         k = d["photos"].index(d["couverture"]) + 1 if d["couverture"] else 1
-        couverture = f'<img class="couv" src="p{k:02d}.jpg" alt="{titre}" data-k="{k - 1}">'
+        couverture = f'<img class="couv" src="p{k:02d}.jpg" alt="{titre}" data-k="{k - 1}" fetchpriority="high">'
     cles = "".join(f"<li><span>{nom}</span>{html.escape(d[c])}</li>" for c, nom in FACULTATIFS.items() if c in CLES and d.get(c))
-    accroche = f'<p class="prix">{html.escape(d["prix"])}</p>' if d.get("prix") else ""
-    accroche += f'<p class="texte">{html.escape(d["description"])}</p>' if d.get("description") else ""
+    # les champs mis en avant sous la photo ne sont pas répétés dans le tableau
+    infos = tableau("Informations", [(nom, d[c]) for c, nom in FACULTATIFS.items() if d.get(c) and c not in CLES], "infos")
+    plaque = tableau("Plaque constructeur", list(d["plaque"].items()), "plaque")
     valeurs = {
-        "accroche": accroche, "couverture": couverture, "cles": f'<ul class="cles">{cles}</ul>' if cles else "",
-        "allers": "".join(f'<a href="#{i}">{nom}</a>' for i, nom, oui in (("photos", "Photos", d["photos"]), ("visite", "Visite 360°", scenes)) if oui),
+        "prix": f'<p class="prix">{html.escape(d["prix"])}</p>' if d.get("prix") else "",
+        "description": f'<section><p class="texte">{html.escape(d["description"])}</p></section>' if d.get("description") else "",
+        "couverture": couverture, "cles": f'<ul class="cles">{cles}</ul>' if cles else "",
+        "allers": "".join(f'<a href="#{i}">{nom}</a>' for i, nom, oui in (("photos", f"Voir les {n} photos" if n > 1 else "Voir la photo", n), ("visite", "Visite 360°", scenes)) if oui),
         "titre_page": titre + (" – visite 360°" if scenes else ""), "titre": titre, "css_visite": css, "js_visite": js,
         "bandeau": '<p class="b">BROUILLON – usage interne, floutages à contrôler</p>' if brouillon else "",
-        "visite": visite, "plaque": tableau("Plaque constructeur", list(d["plaque"].items())),
-        "informations": tableau("Informations", [(nom, d[c]) for c, nom in FACULTATIFS.items() if d.get(c)]),
+        "visite": visite, "fiche": f'<section class="fiche">{infos}{plaque}</section>' if infos or plaque else "",
         "photos": f'<section id="photos"><h2>Photos</h2><div class="g">{photos}</div></section>' if photos else "",
         "scenes": json.dumps(scenes)}
     page = re.sub(r"@@(\w+)@@", lambda m: valeurs[m.group(1)], (ICI / "modele.html").read_text())
     (dossier / "index.html").write_text(page)
     (dossier / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
     (dossier / ".htaccess").write_text('Options -Indexes\nHeader set X-Robots-Tag "noindex, nofollow"\n')
+    for f in (ICI / "polices").iterdir():
+        shutil.copyfile(f, dossier / f.name)
     if scenes:
         for f in ("pannellum.js", "pannellum.css"):
             shutil.copyfile(ICI / "pannellum" / f, dossier / f)

@@ -261,7 +261,8 @@ def grande(job, pid):
     return f.read_bytes()
 
 
-TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain", ".jpg": "image/jpeg"}
+TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain", ".jpg": "image/jpeg",
+         ".woff2": "font/woff2"}
 
 
 def fichier_page(job, version, chemin):

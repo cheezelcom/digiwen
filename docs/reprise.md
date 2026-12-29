@@ -39,7 +39,9 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
   - Méthode : ce sous-domaine est un site Hostinger à part, donc ni digiwen.com ni catalogue.digiwen.com ne sont touchés. Avec le MCP Hostinger : `hosting_deploy` (`domain` j7-qpd3r.digiwen.com, `path` le dossier `public/`, `type` static), qui remplace tout le contenu du site, puis `hosting_cache_clear`, car les noms de photos sont réutilisés d'une version à l'autre.
   - Retour arrière : même envoi avec `fiches/peugeot-j7/sauvegarde-en-ligne-20261229/` (ancienne page, identique à `web2/`).
   - Le CDN Hostinger recompresse les images et limite les grandes photos à 1600 px (2560 px dans `public/`).
-  - **Signalé par Ben le 29/12** : au passage de la 1re à la 2e vue 360°, les deux images se mélangeaient par blocs. Corrigé dans `exporters/vehicule/modele.html` (un voile « Chargement… » cache la vue pendant l'arrivée des tuiles). **Pas encore en ligne** : après l'accord de Ben, refaire la version finale dans l'outil, puis envoyer.
+  - **Pas encore en ligne, à valider par Ben (29/12)** : gabarit véhicule redessiné à sa demande (`exporters/vehicule/modele.html`), avec la correction du mélange d'images entre deux vues 360° (voile « Chargement… »). Champ facultatif `orientations` : direction de départ de chaque 360°.
+  - La maquette montrée utilise des réglages absents de `vehicule.json` : vues « Arrière », « Habitacle », « Soubassement », `orientations` 75, 180 et 45, et les deux poids « à vérifier » retirés de la plaque. Renommer les vues impose un nouveau brouillon et le contrôle des floutages.
+  - La page n'affiche aucun moyen de contact : à décider par Ben.
   - L'outil ne publie rien : chaque mise à jour en ligne demande l'accord de Ben.
 - Pas encore fait : estimation du prix et proposition de texte par Claude pour un véhicule.
 

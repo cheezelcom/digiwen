@@ -37,6 +37,7 @@ Pour un essai sans toucher aux vrais jobs : `DIGIWEN_JOBS=$(mktemp -d)`.
 | `exclues` | photos à ne pas publier, avec la raison |
 | `floutages` | par photo, zones `[gauche, haut, droite, bas]` entre 0 et 1, sur l'image redressée et tournée ; élargies de 30 % |
 | `rotations` | facultatif : par photo (pas les 360°), 90, 180 ou 270 degrés dans le sens horaire |
+| `orientations` | facultatif : par 360°, direction au départ, de -180 à 180 degrés (0 : centre de l'image) |
 | `couverture` | facultatif : photo en tête de page, prise dans `photos` ; la première par défaut |
 
 Les photos sont désignées par leur nom de fichier d'origine. Une zone à cheval sur le bord d'une 360° se déclare en deux.
@@ -49,5 +50,11 @@ Les photos sont désignées par leur nom de fichier d'origine. Une zone à cheva
 - La version finale copie les images du brouillon contrôlé. Elle est refusée si les photos, l'ordre, les floutages ou
   l'album ont changé depuis ; les textes et le prix peuvent changer.
 - Le repérage d'Immich (visages, textes) n'est qu'une aide : le générateur ne trouve pas lui-même les zones à flouter.
+
+## Présentation
+
+`modele.html` : photo de couverture en pleine largeur, titre et prix, mosaïque de photos, visite 360° et plaque. Les champs
+vides n'apparaissent pas. La mosaïque se remplit sans trou quel que soit le nombre de photos (à partir de 4).
+Polices Barlow et Barlow Condensed incluses (`polices/`, licence OFL) : la page n'appelle aucun service extérieur.
 
 Pannellum 2.5.6 est inclus (`pannellum/`, licence MIT dans `COPYING`).

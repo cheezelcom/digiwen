@@ -1,21 +1,49 @@
 <!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="generator" content="Digiwen véhicule"><title>@@titre_page@@</title>@@css_visite@@
-<style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#111;color:#eee;font:16px/1.45 system-ui,sans-serif}.b{margin:0;padding:8px 16px;background:#c33;font-weight:600}
-main{max-width:1180px;margin:auto;padding:0 16px 56px}.tete{display:grid;grid-template-columns:3fr 2fr;gap:28px;align-items:center;padding:24px 0}.tete:not(:has(.couv)){grid-template-columns:1fr}.couv{width:100%;max-height:72vh;object-fit:cover;border-radius:14px;display:block;cursor:zoom-in}
-h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:0 0 10px}h2{margin:36px 0 12px;font-size:22px}.prix{font-size:28px;font-weight:700;margin:0 0 14px}.texte,td{white-space:pre-line}.texte{max-width:70ch;margin:0 0 16px}.aide{color:#aaa;margin:0 0 10px}
-.cles{list-style:none;padding:0;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px}.cles li{background:#222;border-radius:10px;padding:8px 14px;font-weight:600}.cles span{display:block;color:#aaa;font-size:12.5px;font-weight:400}
-.allers{display:flex;gap:10px;flex-wrap:wrap}.allers a{background:#c33;color:#fff;text-decoration:none;border-radius:10px;padding:12px 18px;font-weight:600}.allers a+a{background:#333}
-#v{width:100%;height:70vh;height:70dvh;border-radius:14px;overflow:hidden}nav{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0}button{flex:1;padding:12px;border:0;border-radius:10px;background:#333;color:#eee;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#c33}
-table{border-collapse:collapse;width:100%;max-width:720px}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid #333;vertical-align:top}th{color:#aaa;font-weight:400;width:42%}
-.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.g img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-radius:10px}@media(max-width:760px){.tete{grid-template-columns:1fr;padding:0 0 8px;gap:16px}.couv{width:calc(100% + 32px);margin:0 -16px;border-radius:0;max-height:60vh}.g{grid-template-columns:1fr 1fr}}
-dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;background:#000;color:#eee}dialog img{width:100%;height:100%;object-fit:contain}dialog button{position:absolute;width:48px;height:48px;padding:0;background:#0009;font-size:22px}#fermer{top:8px;right:8px}#avant{left:8px;top:50%}#apres{right:8px;top:50%}#rang{position:absolute;bottom:10px;width:100%;text-align:center}</style>
-@@bandeau@@<main><div class="tete">@@couverture@@<div><h1>@@titre@@</h1>@@accroche@@@@cles@@<div class="allers">@@allers@@</div></div></div>@@photos@@@@visite@@@@informations@@@@plaque@@</main>
-<dialog id="d"><img id="grande" alt=""><button id="fermer" aria-label="Fermer">✕</button><button id="avant" aria-label="Précédente">‹</button><button id="apres" aria-label="Suivante">›</button><div id="rang"></div></dialog>
+<style>
+@font-face{font-family:Titre;src:url(barlow-condensed-latin-600.woff2);font-weight:600;font-display:swap}
+@font-face{font-family:Texte;src:url(barlow-latin-400.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:Texte;src:url(barlow-latin-600.woff2);font-weight:600;font-display:swap}
+:root{--fond:#f3f5f4;--encre:#16211f;--doux:#56635f;--trait:#d3dad7;--rouge:#7d2c28;--nuit:#101a19;--marge:clamp(18px,4.5vw,64px)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}body{margin:0;background:var(--fond);color:var(--encre);font:400 18px/1.55 Texte,system-ui,sans-serif}
+.b{margin:0;padding:8px var(--marge);background:#c22;color:#fff;font-weight:600}
+h1,h2{font-family:Titre,"Arial Narrow",sans-serif;font-weight:600;line-height:.95;margin:0;text-wrap:balance}h2{font-size:clamp(34px,4.4vw,56px)}
+button,a{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--rouge);outline-offset:3px}
+.tete{background:var(--nuit);color:#fff}.couv{display:block;width:100%;height:68vh;height:68svh;object-fit:cover;object-position:50% 60%;cursor:zoom-in}
+.titre{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 48px;padding:clamp(22px,2.6vw,36px) var(--marge) clamp(24px,3vw,42px)}.nom{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px clamp(24px,3.5vw,52px)}
+h1{font-size:clamp(60px,8.4vw,124px);line-height:.86;letter-spacing:-.01em}.prix{font:600 clamp(36px,4.6vw,66px)/1 Titre,"Arial Narrow",sans-serif;margin:0;color:#e9b9a4}
+.allers{display:flex;flex-wrap:wrap;gap:10px}.allers a{padding:13px 22px;border-radius:4px;background:#fff;color:var(--encre);font-weight:600;text-decoration:none}.allers a+a{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffffb0}.allers a:hover{background:var(--rouge);color:#fff}
+.cles{list-style:none;margin:0;padding:0 var(--marge);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-bottom:1px solid var(--trait)}.cles li{padding:22px 16px 22px 0;font-weight:600;font-size:20px}.cles span{display:block;color:var(--doux);font-size:15px;font-weight:400}
+section{padding:clamp(52px,7vw,100px) var(--marge) 0}main>section:last-child{padding-bottom:clamp(52px,7vw,100px)}section>h2{margin-bottom:clamp(20px,2.6vw,34px)}
+.texte{white-space:pre-line;max-width:62ch;margin:0;font-size:20px}
+.g{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-flow:dense;gap:clamp(6px,.8vw,12px)}.g a{display:block;overflow:hidden;border-radius:4px;aspect-ratio:1;background:var(--trait)}.g .grand{grid-area:span 2/span 2}.g img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}.g a:hover img{transform:scale(1.035)}
+#visite{margin-top:clamp(52px,7vw,100px);padding:clamp(40px,5vw,72px) var(--marge);background:var(--nuit);color:#fff}.entete{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px;margin-bottom:22px}.aide{margin:8px 0 0;color:#b4c1bd}
+#v{width:100%;height:min(74vh,760px);height:min(74svh,760px);border-radius:4px;overflow:hidden;background:#000}#voile{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#0b1312;color:#b4c1bd;font:400 17px Texte,system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .25s}#voile.on{opacity:1}
+nav{display:flex;flex-wrap:wrap;gap:8px}nav button{flex:1 0 auto;padding:12px 20px;border:0;border-radius:4px;background:#26332f;color:#fff;cursor:pointer}nav button::first-letter{text-transform:uppercase}nav button:hover{background:#35463f}nav button[aria-pressed=true]{background:#fff;color:var(--encre);font-weight:600}#visite :focus-visible{outline-color:#fff}
+.fiche{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(40px,5vw,80px);align-items:start}.fiche h2{margin-bottom:24px}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(120px,2fr) 3fr;gap:4px 20px;padding:14px 0;border-top:1px solid var(--trait)}dt{color:var(--doux)}dd{margin:0;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+.plaque dl{position:relative;padding:38px 40px;border-radius:6px;background:#dfe4e3;box-shadow:inset 0 0 0 1px #aab4b1,inset 0 0 0 7px #dfe4e3,inset 0 0 0 8px #aab4b1}.plaque dl div{border-color:#aab4b1}.plaque dl div:first-child{border-top:0}.plaque dd{font:600 23px/1.2 Titre,"Arial Narrow",sans-serif;letter-spacing:.03em}
+.plaque dl::before,.plaque dl::after{content:"";position:absolute;inset:16px 16px auto;height:9px;background:radial-gradient(circle at 4.5px,#7f8b87 4px,transparent 4.5px) left/9px 9px no-repeat,radial-gradient(circle at 4.5px,#7f8b87 4px,transparent 4.5px) right/9px 9px no-repeat}.plaque dl::after{inset:auto 16px 16px}
+@media(max-width:760px){.couv{height:58vh;height:58svh}.titre{display:block}.allers{margin-top:22px}.allers a{flex:1;text-align:center;padding:13px 10px}.g{grid-template-columns:1fr 1fr}#v{height:68vh;height:68svh}#visite{padding-left:0;padding-right:0}.entete{padding:0 var(--marge)}#v{border-radius:0}nav{width:100%}nav button{padding:12px}.plaque dl{padding:32px 26px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:100vw;max-height:100dvh;background:#0b1312;color:#fff}dialog img{width:100%;height:100%;object-fit:contain}dialog button{position:absolute;width:48px;height:48px;padding:0;border:0;border-radius:4px;background:#0b1312b0;color:#fff;font-size:24px;cursor:pointer}dialog :focus-visible{outline-color:#fff}#fermer{top:12px;right:12px}#avant{left:12px;top:calc(50% - 24px)}#apres{right:12px;top:calc(50% - 24px)}#rang{position:absolute;bottom:14px;width:100%;text-align:center;pointer-events:none;text-shadow:0 0 6px #000}
+</style>
+@@bandeau@@<main><header class="tete">@@couverture@@<div class="titre"><div class="nom"><h1>@@titre@@</h1>@@prix@@</div><div class="allers">@@allers@@</div></div></header>@@cles@@@@description@@@@photos@@@@visite@@@@fiche@@</main>
+<dialog id="d" aria-label="Photos en grand"><img id="grande" alt=""><button id="fermer" aria-label="Fermer">✕</button><button id="avant" aria-label="Précédente">‹</button><button id="apres" aria-label="Suivante">›</button><div id="rang"></div></dialog>
 @@js_visite@@<script>
 const $=id=>document.getElementById(id),scenes=@@scenes@@,premiere=Object.keys(scenes)[0];
 if(premiere){
-const v=pannellum.viewer("v",{default:{firstScene:premiere,autoLoad:true,sceneFadeDuration:600,hfov:100,minHfov:30},scenes});
+const v=pannellum.viewer("v",{default:{firstScene:premiere,autoLoad:true,hfov:100,minHfov:30},scenes});
 const bs=[...document.querySelectorAll("nav button")],marquer=id=>bs.forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===id));
-bs.forEach(b=>b.onclick=()=>{v.loadScene(b.dataset.s);marquer(b.dataset.s)});marquer(premiere);
+// un voile cache la vue tant que ses tuiles arrivent : sans lui, elles s'affichent par blocs, mêlées à la vue précédente
+// connexion lente : au bout de 2,5 s, la vue apparaît en basse définition puis se précise
+const voile=document.createElement("div");voile.id="voile";voile.textContent="Chargement…";voile.className="on";$("v").append(voile);
+let voulue=premiere,depuis=Date.now(),minuteur;
+const suivre=()=>{clearTimeout(minuteur);const r=v.getRenderer(),t=Date.now()-depuis;
+if(v.isLoaded()&&v.getScene()!==voulue){v.loadScene(voulue);depuis=Date.now()}
+else if(t>8000||v.isLoaded()&&(t>2500||t>300&&!(r&&r.isLoading()))){voile.className="";return}
+minuteur=setTimeout(suivre,60)};
+v.on("error",()=>{clearTimeout(minuteur);voile.className=""});
+bs.forEach(b=>b.onclick=()=>{if(b.dataset.s===voulue)return;voulue=b.dataset.s;marquer(voulue);voile.className="on";depuis=Date.now();clearTimeout(minuteur);minuteur=setTimeout(suivre,260)});marquer(premiere);suivre();
 }
 const L=[...document.querySelectorAll(".g a")],d=$("d"),grande=$("grande");let i=0,x0=null;
 const voir=k=>{i=(k+L.length)%L.length;grande.src=L[i].getAttribute("href");$("rang").textContent=(i+1)+" / "+L.length};

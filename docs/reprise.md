@@ -1,4 +1,4 @@
-# Reprise — état au 27/12/2026
+# Reprise — état au 29/12/2026
 
 Document de passation entre conversations. À lire avec `docs/architecture.md`.
 
@@ -31,11 +31,15 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
 - `exporters/vehicule/generer.py`, mode d'emploi dans son README.
 - **Dans l'outil (27/12)**, demandé par Ben : accueil > « Nouveau » > « Véhicule », puis page du véhicule (photos, 360°, zones à flouter, fiche, prix, brouillon, version finale). Testé avec de faux services seulement.
 - Testé en régénérant le J7 depuis Immich dans un dossier temporaire : les 434 images sont identiques à celles de la page en ligne (`fiches/peugeot-j7/web2/`). Page essayée dans Chromium.
-- La page J7 en ligne vient toujours de l'ancien script `fiches/page_j7.py`. Dans l'outil, en choisissant l'album du J7 dans « Nouveau », l'outil reprend `exemples/peugeot-j7.json` (ordre, floutages, plaque).
+- Dans l'outil, en choisissant l'album du J7 dans « Nouveau », l'outil reprend `exemples/peugeot-j7.json` (ordre, floutages, plaque).
 - La clé Immich n'a pas le droit `face.read` et l'OCR n'a rien rendu pour cet album, même sur les immatriculations : le repérage automatique n'aide pas, tout repose sur le contrôle à l'œil.
 - À voir avec Ben : année, kilométrage, état de marche et prix du J7 ; poids de la plaque « à vérifier ».
 - **28/12** : Ben a créé le J7 (`TJ7-01`, « Prêt », 1 500 €, sans texte). Il ne pouvait pas créer la version finale : « Marquer prêt » exigeait un texte et rien n'expliquait le bouton grisé. Corrigé : texte facultatif pour un véhicule, étapes restantes affichées, contrôle des floutages enregistré par brouillon. Ajoutés : rotation, photo de couverture, glisser-déposer, page d'annonce refaite.
-- À décider par Ben : mise en ligne de la version finale (rien n'est publié par l'outil).
+- **Page J7 en ligne (29/12)**, validée par Ben : version finale de `TJ7-01` (`jobs/TJ7-01/public/`) à la même adresse, https://j7-qpd3r.digiwen.com/ (`noindex`). Vérifiée en ligne : couverture, 19 photos, 3 vues 360°, prix 1 500 €.
+  - Méthode : ce sous-domaine est un site Hostinger à part, donc ni digiwen.com ni catalogue.digiwen.com ne sont touchés. Avec le MCP Hostinger : `hosting_deploy` (`domain` j7-qpd3r.digiwen.com, `path` le dossier `public/`, `type` static), qui remplace tout le contenu du site, puis `hosting_cache_clear`, car les noms de photos sont réutilisés d'une version à l'autre.
+  - Retour arrière : même envoi avec `fiches/peugeot-j7/sauvegarde-en-ligne-20261229/` (ancienne page, identique à `web2/`).
+  - Le CDN Hostinger recompresse les images et limite les grandes photos à 1600 px (2560 px dans `public/`).
+  - L'outil ne publie rien : chaque mise à jour en ligne demande l'accord de Ben.
 - Pas encore fait : estimation du prix et proposition de texte par Claude pour un véhicule.
 
 ## Repères techniques

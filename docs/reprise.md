@@ -43,7 +43,6 @@ Document de passation entre conversations. À lire avec `docs/architecture.md`.
   - **Signalé par Ben et corrigé en ligne (29/12)** : un visiteur déjà venu voyait d'anciennes tuiles 360° et photos mêlées aux nouvelles, car le navigateur garde les images une semaine et les noms (`v01`, `p01`…) sont réutilisés. Vider le cache Hostinger n'y change rien. Le générateur ajoute maintenant une version à l'adresse des images (`?v=…`).
   - Ben ne veut **pas de contact** sur la page.
   - Page précédente : `fiches/peugeot-j7/sauvegarde-en-ligne-20261229-c/`.
-  - Le clone de paprika reste sur la branche `claude/mise-en-ligne-j7` : le générateur de `main` refuse le champ `orientations` du J7. Après fusion, repasser sur `main` et redémarrer `digiwen-revue` (sinon les polices ne s'affichent pas dans l'aperçu de l'outil).
   - L'outil ne publie rien : chaque mise à jour en ligne demande l'accord de Ben.
 - Pas encore fait : estimation du prix et proposition de texte par Claude pour un véhicule.
 
